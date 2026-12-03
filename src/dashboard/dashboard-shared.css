@@ -381,9 +381,11 @@
 
 /* Opens the notes popover below, instead of editing inline. */
 .dashboard__notes-btn {
-  width: min(auto, 12rem);
-  height: 2rem;
-  padding: 0 var(--space-3) 0 var(--space-2);
+  /* auto, not the base button's 100%, so it hugs its label. */
+  width: auto;
+  max-width: 12rem;
+  height: 2.4rem;
+  padding: 0 var(--space-2);
   margin-left: calc(var(--space-2) * -1);
   border-radius: var(--border-radius);
   font-size: 0.85rem;

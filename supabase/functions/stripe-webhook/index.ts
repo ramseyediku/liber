@@ -1,4 +1,4 @@
-// Handles Stripe's checkout.session.completed (unlock) and
+// Handles Stripe's checkout.session.completed/async_payment_succeeded (unlock) and
 // charge.refunded/charge.dispute.created (revoke) events. Verified against
 // the Stripe-Signature header — Stripe never sends a Supabase JWT, so this
 // function must be deployed with JWT verification OFF:
@@ -37,17 +37,23 @@ Deno.serve(async (req: Request) => {
 
   const supabase = getServiceClient();
 
-  if (event.type === "checkout.session.completed") {
+  // A delayed payment method (bank debit) completes the session unpaid and
+  // follows up with async_payment_succeeded, so only a paid session unlocks.
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
     const restoreCodeHash = session.metadata?.restore_code_hash ?? null;
-    if (restoreCodeHash) {
+    if (restoreCodeHash && session.payment_status === "paid") {
       const { error } = await supabase.rpc("record_purchase", {
         p_session_id: session.id,
         p_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : null,
         p_user: session.client_reference_id,
         p_restore_hash: restoreCodeHash,
       });
-      if (error) console.error("stripe-webhook: record_purchase failed", error);
+      if (error) {
+        // record_purchase is idempotent per session, so let Stripe retry.
+        console.error("stripe-webhook: record_purchase failed", error);
+        return new Response("record_purchase failed", { status: 500 });
+      }
     }
   } else if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
@@ -57,7 +63,10 @@ Deno.serve(async (req: Request) => {
         p_payment_intent: paymentIntentId,
         p_status: "refunded",
       });
-      if (error) console.error("stripe-webhook: revoke_purchase (refund) failed", error);
+      if (error) {
+        console.error("stripe-webhook: revoke_purchase (refund) failed", error);
+        return new Response("revoke_purchase failed", { status: 500 });
+      }
     }
   } else if (event.type === "charge.dispute.created") {
     const dispute = event.data.object as Stripe.Dispute;
@@ -67,11 +76,15 @@ Deno.serve(async (req: Request) => {
         p_payment_intent: paymentIntentId,
         p_status: "disputed",
       });
-      if (error) console.error("stripe-webhook: revoke_purchase (dispute) failed", error);
+      if (error) {
+        console.error("stripe-webhook: revoke_purchase (dispute) failed", error);
+        return new Response("revoke_purchase failed", { status: 500 });
+      }
     }
   }
 
-  // Always 2xx quickly once verified — Stripe retries on anything else.
+  // 2xx once handled — Stripe retries on anything else (wanted only for the
+  // failed RPCs above).
   return new Response(JSON.stringify({ received: true }), {
     status: 200,
     headers: { ...corsHeaders, "Content-Type": "application/json" },

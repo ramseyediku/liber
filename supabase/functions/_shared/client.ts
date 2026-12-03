@@ -23,6 +23,8 @@ export function getServiceClient() {
 export interface CallerUser {
   id: string;
   isAnonymous: boolean;
+  // null for anonymous users, who have no email.
+  email: string | null;
 }
 
 // Resolves the caller's identity from the Authorization header
@@ -38,5 +40,9 @@ export async function getCallerUser(req: Request): Promise<CallerUser | null> {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
 
-  return { id: data.user.id, isAnonymous: !!(data.user as any).is_anonymous };
+  return {
+    id: data.user.id,
+    isAnonymous: !!(data.user as any).is_anonymous,
+    email: data.user.email || null,
+  };
 }

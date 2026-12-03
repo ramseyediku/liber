@@ -25,8 +25,6 @@ import { turnOnSync } from "../shared/syncEnable.ts";
 import { requireSetup, welcomeUrl } from "../shared/requireSetup.ts";
 import {
   FREE_JOB_LIMIT,
-  formatRestoreCode,
-  getRestoreCode,
   isPaid,
   redeemRestoreCode,
   startCheckout,
@@ -87,9 +85,6 @@ const planPremium = el("plan-premium");
 const planPremiumTag = el("plan-premium-tag");
 const planUpgrade = el<HTMLButtonElement>("plan-upgrade");
 const planError = el("plan-error");
-const planCodeRow = el("plan-code-row");
-const planCode = el("plan-code");
-const planCodeCopy = el<HTMLButtonElement>("plan-code-copy");
 const restoreForm = el<HTMLFormElement>("restore-form");
 const restoreInput = el<HTMLInputElement>("restore-code");
 const restoreError = el("restore-error");
@@ -673,23 +668,7 @@ async function renderPlan(): Promise<void> {
   planUpgrade.classList.toggle("hidden", paid);
   restoreForm.classList.toggle("hidden", paid);
   if (paid) setError(restoreError, null);
-
-  // Shown once paid: the code from this account's checkout (or the one it was
-  // restored with). Paid on another device → nothing to show here.
-  const code = paid ? await getRestoreCode() : null;
-  planCodeRow.classList.toggle("hidden", !code);
-  if (code) planCode.textContent = formatRestoreCode(code);
 }
-
-planCodeCopy.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(planCode.textContent ?? "");
-    showToast("Restore code copied");
-  } catch {
-    // Clipboard blocked: select it so it can still be copied by hand.
-    getSelection()?.selectAllChildren(planCode);
-  }
-});
 
 planUpgrade.addEventListener("click", async () => {
   setError(planError, null);
@@ -709,7 +688,7 @@ restoreForm.addEventListener("submit", async (event) => {
   setError(restoreError, null);
   const code = restoreInput.value.trim();
   if (!code) {
-    setError(restoreError, "Enter your restore code");
+    setError(restoreError, "Enter your license key");
     return;
   }
   const restoreBtn = el<HTMLButtonElement>("restore-btn");
@@ -721,10 +700,10 @@ restoreForm.addEventListener("submit", async (event) => {
       await renderImportDesc();
       showToast("Premium restored");
     } else {
-      setError(restoreError, "That code wasn't recognised");
+      setError(restoreError, "That key wasn't recognised");
     }
   } catch {
-    setError(restoreError, "Couldn't check the code. Try again.");
+    setError(restoreError, "Couldn't check the key. Try again.");
   } finally {
     restoreBtn.disabled = false;
   }

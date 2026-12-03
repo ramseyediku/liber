@@ -46,11 +46,11 @@ export async function isPaid(): Promise<boolean> {
 
 const RESTORE_CODE_KEY = "liber_restore_code";
 
-// Starts the one-time-unlock Checkout. The restore code comes back before
-// payment completes, so it's held locally and only shown once the account
-// is actually paid (see getRestoreCode). A code from an earlier, unfinished
-// checkout is sent back so the server reuses it: otherwise paying in an
-// older checkout tab would leave this device holding the wrong code.
+// Starts the one-time-unlock Checkout. The restore code (shown to the user
+// as their "license key") comes back before payment completes and is held
+// locally only so that a code from an earlier, unfinished checkout is sent
+// back and reused: every checkout tab then lands on a thanks page showing
+// the same key. The thanks page is the only place the key is shown.
 export async function startCheckout(): Promise<string> {
   await ensureSession();
   const pending = await getRestoreCode();
@@ -64,18 +64,12 @@ export async function startCheckout(): Promise<string> {
   return data.checkoutUrl;
 }
 
-export async function getRestoreCode(): Promise<string | null> {
+async function getRestoreCode(): Promise<string | null> {
   const result = (await accountStorage.get(RESTORE_CODE_KEY)) as Record<string, string>;
   return result[RESTORE_CODE_KEY] || null;
 }
 
-// XXXX-XXXX-XXXX-XXXX for display; the server ignores the dashes.
-export function formatRestoreCode(code: string): string {
-  return code.replace(/[^A-Za-z0-9]/g, "").toUpperCase().match(/.{1,4}/g)?.join("-") ?? code;
-}
-
-// Re-unlocks this account from the code of an earlier purchase. The code is
-// kept, so Settings can show it again on this account.
+// Re-unlocks this account from the code of an earlier purchase.
 export async function redeemRestoreCode(code: string): Promise<boolean> {
   await ensureSession();
   const { data, error } = await getSupabaseClient().functions.invoke<{ status: string }>(
@@ -84,9 +78,6 @@ export async function redeemRestoreCode(code: string): Promise<boolean> {
   );
   if (error) throw error;
   const restored = data?.status === "restored";
-  if (restored) {
-    const plain = code.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-    await accountStorage.set({ [RESTORE_CODE_KEY]: plain, [PAID_CACHE_KEY]: true });
-  }
+  if (restored) await accountStorage.set({ [PAID_CACHE_KEY]: true });
   return restored;
 }

@@ -542,27 +542,37 @@ export async function updateJob(id: string, updates: JobEdits): Promise<Job | nu
 const DELETE_GRACE_MS = 10_000; // longer than the dashboard's 6s undo toast
 
 export async function deleteJob(id: string): Promise<void> {
+  await deleteJobs([id]);
+}
+
+// Bulk form (the table's "Clear all"): one cache write for any number of jobs.
+export async function deleteJobs(ids: string[]): Promise<void> {
+  const wanted = new Set(ids);
+  const now = new Date().toISOString();
   const cached = await readJobsCache();
-  const idx = cached.findIndex((j) => j.id === id);
-  if (idx === -1) return;
-  cached[idx] = { ...cached[idx]!, deleted: true, updatedAt: new Date().toISOString() };
-  await cacheJobs(cached);
+  const hit = cached.filter((j) => wanted.has(j.id));
+  if (hit.length === 0) return;
+  await cacheJobs(cached.map((j) => (wanted.has(j.id) ? { ...j, deleted: true, updatedAt: now } : j)));
 
   const deletes = await readDeletes();
-  deletes[id] = Date.now();
+  hit.forEach((j) => (deletes[j.id] = Date.now()));
   await accountStorage.set({ [PENDING_DELETES_KEY]: deletes });
 }
 
 // Undo for deleteJob, while still inside the window.
 export async function restoreJob(id: string): Promise<void> {
+  await restoreJobs([id]);
+}
+
+export async function restoreJobs(ids: string[]): Promise<void> {
+  const wanted = new Set(ids);
+  const now = new Date().toISOString();
   const cached = await readJobsCache();
-  const idx = cached.findIndex((j) => j.id === id);
-  if (idx !== -1) {
-    cached[idx] = { ...cached[idx]!, deleted: false, updatedAt: new Date().toISOString() };
-    await cacheJobs(cached);
+  if (cached.some((j) => wanted.has(j.id))) {
+    await cacheJobs(cached.map((j) => (wanted.has(j.id) ? { ...j, deleted: false, updatedAt: now } : j)));
   }
   const deletes = await readDeletes();
-  delete deletes[id];
+  ids.forEach((id) => delete deletes[id]);
   await accountStorage.set({ [PENDING_DELETES_KEY]: deletes });
 }
 

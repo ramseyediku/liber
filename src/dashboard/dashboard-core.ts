@@ -6,7 +6,9 @@ import {
   getAllJobs,
   updateJob,
   deleteJob,
+  deleteJobs,
   restoreJob,
+  restoreJobs,
   flushPendingUpdates,
   getProfile,
   getActiveJobProfileId,
@@ -128,6 +130,7 @@ let chevronDownIconTemplate: HTMLTemplateElement | null;
 let checkIconTemplate: HTMLTemplateElement | null;
 let plusIconTemplate: HTMLTemplateElement | null;
 let paginationNav: HTMLElement | null;
+let clearAllBtn: HTMLButtonElement | null;
 let paginationPages: HTMLElement | null;
 let paginationPrev: HTMLButtonElement | null;
 let paginationNext: HTMLButtonElement | null;
@@ -1252,8 +1255,27 @@ async function renderJobs(refresh = false): Promise<void> {
       .forEach((job) => tbody!.appendChild(buildRow(job, view)));
   }
 
+  if (clearAllBtn) clearAllBtn.hidden = view.length === 0;
   renderPagination();
   syncDetailPanel(view);
+}
+
+// "Clear all" in the table header deletes every job the table currently
+// matches (all pages, respecting the status filter and search), with the same
+// undo toast as a single delete.
+async function clearAllVisible(): Promise<void> {
+  const ids = getVisibleJobs(await getScopedJobs()).map((job) => job.id);
+  if (ids.length === 0) return;
+  await deleteJobs(ids);
+  currentPage = 1;
+  await renderJobs();
+  showUndoToast(
+    `${ids.length} application${ids.length === 1 ? "" : "s"} deleted`,
+    async () => {
+      await restoreJobs(ids);
+      renderJobs();
+    },
+  );
 }
 
 // --- Add an application by hand (full view only) ----------------------------
@@ -1423,6 +1445,10 @@ export function initDashboard(options: InitDashboardOptions = {}): void {
     trashIconTemplate = document.getElementById(
       "trash-icon-template",
     ) as HTMLTemplateElement | null;
+    clearAllBtn = document.getElementById(
+      "clear-all-btn",
+    ) as HTMLButtonElement | null;
+    clearAllBtn?.addEventListener("click", clearAllVisible);
     plusIconTemplate = document.getElementById(
       "plus-icon-template",
     ) as HTMLTemplateElement | null;

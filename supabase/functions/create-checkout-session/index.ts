@@ -29,14 +29,32 @@ Deno.serve(async (req: Request) => {
   const restoreCode = isRestoreCode(body?.restoreCode) ? body.restoreCode : generateRestoreCode();
   const restoreCodeHash = await sha256Hex(restoreCode);
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    line_items: [{ price: Deno.env.get("STRIPE_PRICE_ID"), quantity: 1 }],
-    success_url: Deno.env.get("STRIPE_SUCCESS_URL")!,
-    cancel_url: Deno.env.get("STRIPE_CANCEL_URL")!,
-    client_reference_id: caller.id,
-    metadata: { restore_code_hash: restoreCodeHash },
-  });
+  // The thanks page is static, so it gets the code in its URL to show with a
+  // copy button (it strips it from the address bar on load). Appended by hand
+  // rather than via URL so a {CHECKOUT_SESSION_ID} placeholder survives.
+  const successBase = Deno.env.get("STRIPE_SUCCESS_URL")!;
+  const successUrl = `${successBase}${successBase.includes("?") ? "&" : "?"}code=${restoreCode}`;
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      line_items: [{ price: Deno.env.get("STRIPE_PRICE_ID"), quantity: 1 }],
+      success_url: successUrl,
+      cancel_url: Deno.env.get("STRIPE_CANCEL_URL")!,
+      client_reference_id: caller.id,
+      // Signed-in users get their receipt at their account email (Stripe locks
+      // the field); anonymous users type whichever email they like.
+      ...(caller.email ? { customer_email: caller.email } : {}),
+      metadata: { restore_code_hash: restoreCodeHash },
+    });
+  } catch (err) {
+    // Stripe's type/code say what was wrong (bad price, key permissions)
+    // without exposing the key or the full message.
+    console.error("create-checkout-session: stripe error", err);
+    const e = err as { type?: string; code?: string };
+    return json({ error: "stripe_error", type: e.type ?? null, code: e.code ?? null }, 502);
+  }
 
   if (!session.url) return json({ error: "checkout session has no url" }, 500);
 

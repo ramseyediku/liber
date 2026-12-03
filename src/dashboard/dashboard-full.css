@@ -884,6 +884,38 @@
   }
 }
 
+/* Sits above the row bin icons in the heading row. Same shape as the Add
+   button but outlined, since it's secondary and destructive; fills the same
+   red as a hovered bin. */
+.dashboard__col--actions {
+  text-align: right;
+}
+
+.dashboard__clear-all {
+  width: auto;
+  height: 2rem;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--clr-grey-dark);
+  border-radius: var(--border-radius);
+  background: var(--clr-white);
+  color: var(--clr-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-box-trim: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    transform: none;
+    border-color: var(--clr-rejected);
+    background: var(--clr-rejected);
+    color: var(--clr-rejected-text);
+  }
+}
+
 th[aria-sort] .dashboard__sort {
   color: var(--clr-dark);
 

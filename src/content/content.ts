@@ -597,7 +597,7 @@ interface JobFieldSnapshot {
   }
 
   // --- Consent / working / result popup -----------------------------------
-  // Fixed at the top centre of the page, large, and built inside a shadow
+  // Fixed at the top right of the page, compact, and built inside a shadow
   // root so the page's own CSS can't restyle or hide it. Every Apply click
   // gets a *new* popup: any popup already showing fades out as the new one
   // fades in. No AI/model wording anywhere — matches the product's no-AI-wording
@@ -605,6 +605,12 @@ interface JobFieldSnapshot {
 
   const POPUP_ID = "liber-extraction-popup";
   const POPUP_FADE_MS = 220;
+  // Drops in from just above with a slight overshoot; fades straight out.
+  // Reduced-motion users get the fade only.
+  const POPUP_ENTER_MS = 320;
+  const POPUP_HIDDEN_TRANSFORM = "translateY(-12px) scale(0.96)";
+  const reducedMotion = (): boolean =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -627,25 +633,31 @@ interface JobFieldSnapshot {
       all: "initial",
       display: "block",
       position: "fixed",
-      top: "24px",
-      left: "50%",
-      transform: "translateX(-50%)",
+      top: "16px",
+      right: "16px",
       "z-index": "2147483647",
-      width: "440px",
+      width: "340px",
       "max-width": "calc(100vw - 32px)",
       opacity: "0",
-      transition: `opacity ${POPUP_FADE_MS}ms ease`,
+      transform: reducedMotion() ? "none" : POPUP_HIDDEN_TRANSFORM,
+      "transform-origin": "top right",
+      transition:
+        `opacity ${POPUP_FADE_MS}ms ease, ` +
+        `transform ${POPUP_ENTER_MS}ms cubic-bezier(0.34, 1.56, 0.64, 1)`,
     });
 
     const card = document.createElement("div");
     card.style.cssText =
       "box-sizing:border-box; width:100%; background:#fff; color:#1f1f1f; " +
-      'font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; ' +
-      "padding:22px 26px; border-radius:16px; box-shadow:0 10px 32px rgba(0,0,0,0.28);";
+      'font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; ' +
+      "padding:16px 18px; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,0.12);";
     host.attachShadow({ mode: "open" }).appendChild(card);
     document.body.appendChild(host);
 
-    requestAnimationFrame(() => setHostStyle(host, { opacity: "1" }));
+    // Two frames so the hidden start state is painted before transitioning.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => setHostStyle(host, { opacity: "1", transform: "none" })),
+    );
     return card;
   }
 
@@ -685,14 +697,14 @@ interface JobFieldSnapshot {
 
   function buildActionsRow(buttons: ActionButton[]): HTMLElement {
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex; gap:12px; margin-top:16px;";
+    actions.style.cssText = "display:flex; gap:8px; margin-top:12px;";
     buttons.forEach(({ label, primary, onClick }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = label;
       btn.style.cssText = primary
-        ? "flex:1; padding:12px 0; border:none; border-radius:12px; background:#3b82f6; color:#fff; font:inherit; font-weight:600; cursor:pointer;"
-        : "flex:1; padding:12px 0; border:1px solid #d9d9d9; border-radius:12px; background:transparent; color:#1f1f1f; font:inherit; cursor:pointer;";
+        ? "flex:1; padding:8px 0; border:none; border-radius:8px; background:#3b82f6; color:#fff; font:inherit; font-weight:600; cursor:pointer;"
+        : "flex:1; padding:8px 0; border:1px solid #d9d9d9; border-radius:8px; background:transparent; color:#1f1f1f; font:inherit; cursor:pointer;";
       btn.addEventListener("click", onClick);
       actions.appendChild(btn);
     });
@@ -704,7 +716,7 @@ interface JobFieldSnapshot {
     const el = freshPopupCard();
 
     const title = document.createElement("div");
-    title.style.cssText = "font-weight:600; font-size:19px;";
+    title.style.cssText = "font-weight:600; font-size:15px;";
     title.textContent = "Save this job to your tracker?";
     el.appendChild(title);
 
@@ -721,12 +733,12 @@ interface JobFieldSnapshot {
     el.innerHTML = "";
 
     const label = document.createElement("div");
-    label.style.cssText = "font-weight:600; font-size:19px; margin-bottom:14px;";
+    label.style.cssText = "font-weight:600; font-size:15px; margin-bottom:10px;";
     label.textContent = "Liber is doing some work…";
     el.appendChild(label);
 
     const track = document.createElement("div");
-    track.style.cssText = "height:6px; background:#e5e5e5; border-radius:3px; overflow:hidden;";
+    track.style.cssText = "height:5px; background:#e5e5e5; border-radius:3px; overflow:hidden;";
     const fill = document.createElement("div");
     fill.style.cssText = `height:100%; width:${progress || 0}%; background:#3b82f6; transition:width .2s ease;`;
     track.appendChild(fill);
@@ -748,7 +760,7 @@ interface JobFieldSnapshot {
     el.innerHTML = "";
 
     const label = document.createElement("div");
-    label.style.cssText = "font-weight:600; font-size:17px;";
+    label.style.cssText = "font-weight:600; font-size:14px;";
     label.textContent = OUTCOME_TEXT[outcome] || OUTCOME_TEXT.failed;
     el.appendChild(label);
 
@@ -763,12 +775,12 @@ interface JobFieldSnapshot {
     const el = freshPopupCard();
 
     const title = document.createElement("div");
-    title.style.cssText = "font-weight:600; font-size:19px;";
+    title.style.cssText = "font-weight:600; font-size:15px;";
     title.textContent = "No job found here";
     el.appendChild(title);
 
     const hint = document.createElement("div");
-    hint.style.cssText = "margin-top:6px; font-size:15px; color:#555;";
+    hint.style.cssText = "margin-top:4px; font-size:13px; color:#555;";
     hint.textContent = "Try applying from the job's own page.";
     el.appendChild(hint);
 
