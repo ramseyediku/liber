@@ -363,7 +363,6 @@
            column instead of widening the table past the viewport and
            pushing Status and Date off-screen. */
         table-layout: fixed;
-        min-width: 44rem;
 
         th:nth-child(1) { width: 18%; }
         th:nth-child(2) { width: 22%; }
@@ -376,27 +375,111 @@
         .dashboard__col--full {
           display: table-cell;
         }
-
-        /* With the sidebar open, a narrow window can't hold seven columns.
-           Location and the Notes button drop first (both are one click away
-           in the detail panel) so Status and Date stay on screen. */
-        @media (max-width: 1100px) {
-          min-width: 30rem;
-
-          .dashboard__col--location,
-          .dashboard__col--notes {
-            display: none;
-          }
-        }
-
-        /* Drops the Location/Date columns on mobile — the wrap's own
-           overflow-x: auto is still there as a fallback for the rest. */
-        @media (max-width: 600px) {
-          .dashboard__col--full {
-            display: none;
-          }
-        }
       }
+    }
+  }
+}
+
+/* The table follows the room the main column actually has (sidebar open,
+   collapsed or stacked), not the window: a container query on main. */
+.dashboard__main {
+  container: jobs-main / inline-size;
+}
+
+/* Medium: Location and the Notes button drop first (both are one click away
+   in the detail panel), so Status and Date keep their room. */
+@container jobs-main (max-width: 62rem) {
+  /* Collapsed to zero width rather than display: none, so the table keeps
+     its seven columns and the empty-state row (colspan 7) still lines up
+     with the header. !important: the column rules above are nested under
+     .dashboard and would otherwise outrank this. */
+  .dashboard__main .dashboard__table {
+    .dashboard__col--location,
+    .dashboard__col--notes {
+      width: 0 !important;
+      padding: 0 !important;
+      overflow: hidden;
+      visibility: hidden;
+      font-size: 0;
+    }
+  }
+}
+
+/* Narrow: each application is a card (company and title, date under them,
+   status and delete on the right) instead of a row that would need sideways
+   scrolling. The header row goes; the sort lives on wider layouts. */
+@container jobs-main (max-width: 40rem) {
+  /* Same specificity as the nested rule that sets the ten-row height. */
+  .dashboard .dashboard__main .dashboard__table-wrap {
+    min-height: 0;
+    overflow-x: visible;
+  }
+
+  .dashboard__main .dashboard__table {
+    display: block;
+    min-width: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tbody tr:not(:has(td.dashboard__empty)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "company status"
+        "title   status"
+        "date    actions";
+      align-items: center;
+      column-gap: var(--space-3);
+      height: auto;
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--clr-grey);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:not(:has(td.dashboard__empty)) td {
+      display: block;
+      width: auto;
+      height: auto;
+      padding: 0;
+      border: none;
+      background: none;
+    }
+
+    tbody tr:not(:has(td.dashboard__empty)):hover {
+      background: var(--clr-row-hover);
+    }
+
+    td.dashboard__col--company { grid-area: company; }
+    td.dashboard__col--title { grid-area: title; color: var(--clr-muted); }
+    td.dashboard__col--date {
+      grid-area: date;
+      margin-top: var(--space-1);
+      font-size: 0.78rem;
+      color: var(--clr-muted);
+    }
+    td.dashboard__col--status { grid-area: status; justify-self: end; }
+    td.dashboard__col--actions { grid-area: actions; justify-self: end; }
+
+    .dashboard__col--location,
+    .dashboard__col--notes {
+      display: none !important;
+    }
+
+    .dashboard__cell-content {
+      width: 100%;
+    }
+
+    tbody tr td.dashboard__empty {
+      display: block;
     }
   }
 }

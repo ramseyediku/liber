@@ -359,6 +359,7 @@ function syncTablePill(job: Job): void {
 
 function buildStatusCell(job: Job): HTMLElement {
   const td = document.createElement("td");
+  td.className = "dashboard__col--status";
   td.appendChild(buildStatusPill(job));
   return td;
 }
@@ -867,7 +868,7 @@ function buildRow(job: Job, jobs: Job[]): HTMLElement {
   );
 
   const dateTd = document.createElement("td");
-  dateTd.className = "dashboard__col--full";
+  dateTd.className = "dashboard__col--full dashboard__col--date";
   dateTd.textContent = formatDateAdded(job.dateAdded);
   dateTd.title = parseDateAdded(job.dateAdded).toLocaleDateString();
   const stale = staleLabel(job);
@@ -884,6 +885,7 @@ function buildRow(job: Job, jobs: Job[]): HTMLElement {
   tr.appendChild(buildNotesCell(job));
 
   const actionsTd = document.createElement("td");
+  actionsTd.className = "dashboard__col--actions";
 
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";

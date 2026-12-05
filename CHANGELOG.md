@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   (new `claim-guest-premium` function); logging in on a new device starts the
   account's job profile from its saved role instead of "General".
 - Cloud Sync switches show a small spinner while turning sync on or off.
+- The applications table follows the space it actually has (a container query,
+  so the sidebar counts): all columns when wide, no Location/Notes when medium,
+  and a stacked card per application when narrow, with no sideways scrolling.
 - `npm run package` builds the Chrome Web Store upload (minified, no source maps,
   runtime files only) into `release/`; listing copy and checklist in
   `docs/store-listing.md`. The manifest drops the unused `activeTab` permission and
