@@ -531,7 +531,7 @@ async function markProfileSynced(profileId: string): Promise<void> {
 // locally, so a burst of edits costs one request per job, not one per click.
 
 type JobEdits = Partial<
-  Pick<Job, "status" | "notes" | "jobTitle" | "company" | "location" | "url">
+  Pick<Job, "status" | "notes" | "jobTitle" | "company" | "location" | "url" | "dateAdded">
 >;
 
 const PENDING_KEY = "liber_pending_updates";

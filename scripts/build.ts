@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Bundles every manifest-referenced entry point into dist/, mirroring each
-// file's src/ path. Pass --watch for incremental rebuilds.
+// file's src/ path. Pass --watch for incremental rebuilds, or --release for
+// the store build: minified (not obfuscated, which the Chrome Web Store
+// forbids) and without source maps.
 //
 // Two formats, matching how each entry is actually loaded:
 // - ESM: the background service worker ("type": "module" in manifest.json)
@@ -11,6 +13,7 @@
 import * as esbuild from "esbuild";
 
 const watch = process.argv.includes("--watch");
+const release = process.argv.includes("--release");
 
 const esmBuild = {
   entryPoints: [
@@ -39,7 +42,8 @@ const contexts = await Promise.all(
       bundle: true,
       format,
       target: "es2022",
-      sourcemap: true,
+      sourcemap: !release,
+      minify: release,
       logLevel: "info",
     }),
   ),

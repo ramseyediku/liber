@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.1.0] - Unreleased
+## [1.0.0] - 2026-12-05
 
 ### Added
 - Sidebar plan pill (dashboard and Settings): free accounts see how many free
@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   (new `claim-guest-premium` function); logging in on a new device starts the
   account's job profile from its saved role instead of "General".
 - Cloud Sync switches show a small spinner while turning sync on or off.
+- `npm run package` builds the Chrome Web Store upload (minified, no source maps,
+  runtime files only) into `release/`; listing copy and checklist in
+  `docs/store-listing.md`. The manifest drops the unused `activeTab` permission and
+  its Options entry opens Settings. The capture log is switched off.
+- Clicking an application opens it for editing: job title, company, location
+  and date applied are field cards in the detail panel (same checks as adding
+  one), each saved when you leave it. `update-job` accepts the applied date.
 - Settings: each row's buttons sit under its title and description (the Cloud
   sync switch stays beside its label), and the profile avatar opens the same
   account popover as on the dashboard (now one shared module).

@@ -1,6 +1,6 @@
 @font-face {
   font-family: "CocoGoose Pro";
-  src: url("../assets/twentyonenative/cocogoose/Cocogoose-Pro-Thin.ttf")
+  src: url("../assets/cocogoose/Cocogoose-Pro-Thin.ttf")
     format("truetype");
   font-weight: 100;
   font-style: normal;
@@ -36,15 +36,6 @@
   font-family: "CocoGoose Pro";
   src: url("../assets/cocogoose/Cocogoose-Pro-Semilight.ttf") format("truetype");
   font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "CocoGoose Pro";
-  src: url("../assets/cocogoose/Cocogoose-Pro-Letterpress-Regular.ttf")
-    format("truetype");
-  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }

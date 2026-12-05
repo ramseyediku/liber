@@ -1,7 +1,8 @@
 // Entry point for the full-view page — table logic lives in dashboard-core.ts.
 import { initDashboard } from "./dashboard-core.ts";
 import { requireSetup } from "../shared/requireSetup.ts";
-import { initCaptureLog } from "./captureLog.ts";
+// Capture log (dev aid) switched off for the store build; see captureLog.ts.
+// import { initCaptureLog } from "./captureLog.ts";
 import { maybeStartTour } from "./tour.ts";
 
 // Wire the theme toggle first so it still works if the dashboard's own
@@ -10,6 +11,6 @@ LiberTheme.initToggle(document.getElementById("theme-toggle"));
 requireSetup().then((ready) => {
   if (!ready) return; // on its way to the welcome page
   initDashboard();
-  initCaptureLog();
+  // initCaptureLog();
   maybeStartTour();
 });

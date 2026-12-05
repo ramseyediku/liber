@@ -22,7 +22,7 @@ product behavior.
 
 ## Status
 
-Early, pre-release (`v0.1.0`). Platform-specific scraping currently covers
+`v1.0.0`, the first Chrome Web Store release. Platform-specific scraping currently covers
 LinkedIn and Indeed, with a generic fallback for other sites. See
 [docs/roadmap.md](docs/roadmap.md) for known gaps and what's planned next.
 

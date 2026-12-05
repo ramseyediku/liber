@@ -19,9 +19,12 @@ let panel: HTMLElement | null = null;
 let dot: HTMLElement | null = null;
 
 async function shouldShow(): Promise<boolean> {
-  const stored = ((await browser.storage.local.get(LOG_BUTTON_FLAG)) as Record<string, unknown>)[
-    LOG_BUTTON_FLAG
-  ];
+  const stored = (
+    (await browser.storage.local.get(LOG_BUTTON_FLAG)) as Record<
+      string,
+      unknown
+    >
+  )[LOG_BUTTON_FLAG];
   return typeof stored === "boolean" ? stored : isDevInstall();
 }
 
@@ -33,12 +36,19 @@ function hostOf(url: string): string {
   }
 }
 
+// Rows grouped into the outlined box in the summary.
+const SOURCE_ROWS = new Set(["Claude", "Site structure"]);
+
 // The latest "capture summary" entry, as label/value rows.
 function summaryRows(entries: LogEntry[]): [string, string][] | null {
-  const latest = [...entries].reverse().find((e) => e.step === "capture summary");
-  if (!latest || !latest.detail || typeof latest.detail !== "object") return null;
+  const latest = [...entries]
+    .reverse()
+    .find((e) => e.step === "capture summary");
+  if (!latest || !latest.detail || typeof latest.detail !== "object")
+    return null;
   const d = latest.detail as Record<string, unknown>;
-  const text = (v: unknown) => (v === undefined || v === null || v === "" ? "—" : String(v));
+  const text = (v: unknown) =>
+    v === undefined || v === null || v === "" ? "—" : String(v);
   return [
     ["Site", text(d.hostname)],
     ["Method", text(d.method)],
@@ -57,7 +67,8 @@ async function renderPanel(): Promise<void> {
   if (!entries.length) {
     const empty = document.createElement("p");
     empty.className = "capture-log__empty";
-    empty.textContent = "Nothing captured yet. Click an Apply button on a job page, then come back.";
+    empty.textContent =
+      "Nothing captured yet. Click an Apply button on a job page, then come back.";
     body.appendChild(empty);
     return;
   }
@@ -66,12 +77,21 @@ async function renderPanel(): Promise<void> {
   if (rows) {
     const dl = document.createElement("dl");
     dl.className = "capture-log__summary";
+    // Whether Claude was called and whether a stored site structure was used
+    // are what this log is mostly read for, so they share an outlined box.
+    const sources = document.createElement("div");
+    sources.className = "capture-log__sources";
     for (const [label, value] of rows) {
       const dt = document.createElement("dt");
       dt.textContent = label;
       const dd = document.createElement("dd");
       dd.textContent = value;
-      dl.append(dt, dd);
+      if (SOURCE_ROWS.has(label)) {
+        sources.append(dt, dd);
+        if (!sources.isConnected) dl.appendChild(sources);
+      } else {
+        dl.append(dt, dd);
+      }
     }
     body.appendChild(dl);
   }
@@ -187,7 +207,10 @@ export function initCaptureLog(): void {
   sync().catch((err) => console.warn("Liber: capture log button failed", err));
 
   browser.storage.onChanged.addListener(
-    (changes: { [key: string]: chrome.storage.StorageChange }, area: string) => {
+    (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      area: string,
+    ) => {
       if (area === "local" && changes[LOG_BUTTON_FLAG]) {
         sync().catch(() => {});
       } else if (area === "session" && changes[LOGS_KEY]) {

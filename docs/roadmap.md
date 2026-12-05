@@ -1149,19 +1149,16 @@ depends on which size is loaded.
 
 ## Before store submission (Chrome Web Store / Firefox AMO)
 
-- Firefox AMO is back on the table now that scraping no longer requires
-  WebGPU (see "Migrate to Claude API + Supabase" above) — the old blocker
-  here (scraping being Chrome/Chromium-only in practice) is gone.
-  `manifest.json`'s Firefox viability now depends only on its MV3
-  `service_worker` support being reliable enough to trust; re-verify
-  before submitting.
-- Fill in the contact email in `PRIVACY.md`.
-- Add real extension icons.
-- Decide on final permission set — `<all_urls>` host permission draws extra
-  store review scrutiny; confirm it's still needed as scraping coverage
-  grows. `alarms`/`offscreen` (previously flagged here for the LLM
-  idle-unload check) are gone entirely now — no local engine left to
-  manage.
+The Chrome Web Store checklist, listing copy, permission justifications and
+data disclosures now live in `docs/store-listing.md`; `npm run package` builds
+the upload. Settled since this list was first written: real icons are in
+place, `activeTab` was dropped (unused next to the `<all_urls>` host
+permission, which capture on arbitrary job sites still needs), and the capture
+log is switched off in `dashboard-full.ts`.
+
+- Firefox AMO: `manifest.json` keeps its `browser_specific_settings.gecko`
+  block (Chrome ignores it with a warning). Re-verify MV3 `service_worker`
+  support before submitting there.
 
 ## Later / exploratory
 

@@ -28,7 +28,7 @@ import { PREMIUM_REASONS, showPremiumPrompt } from "../shared/premiumPrompt.ts";
 import { initPlanBadge } from "../shared/planBadge.ts";
 import { crownIcon } from "../shared/crown.ts";
 import { toggleProfilePopover } from "../shared/profilePopover.ts";
-import { cardField, createFormFeedback, reveal, shake } from "../shared/formFeedback.ts";
+import { cardField, createFormFeedback, reveal, shake, type FormFeedback } from "../shared/formFeedback.ts";
 import type { Job, JobProfile, JobStatus, Profile } from "../shared/types.ts";
 
 const EMPTY_MESSAGE =
@@ -165,10 +165,11 @@ let detailFooterCloseBtn: HTMLElement | null;
 let detailDeleteBtn: HTMLElement | null;
 let detailRoleEl: HTMLElement | null;
 let detailStatusGroup: HTMLElement | null;
-let detailCompanyEl: HTMLElement | null;
-let detailLocationEl: HTMLElement | null;
-let detailDateEl: HTMLElement | null;
 let detailNoteEl: HTMLTextAreaElement | null;
+// The drawer's editable fields (job title, company, location, date applied).
+let detailFields: { key: DetailFieldKey; input: HTMLInputElement }[] = [];
+let detailFeedback: FormFeedback | null = null;
+let detailForm: HTMLFormElement | null = null;
 let detailJobId: string | null = null;
 let currentDetailJob: Job | null = null;
 let detailFocusReturn: HTMLElement | null = null;
@@ -673,24 +674,17 @@ function renderDetailPanel(job: Job, jobs: Job[]): void {
   detailNextBtn!.disabled = index === -1 || index >= jobs.length - 1;
 
   detailRoleEl!.textContent = job.jobTitle;
-  detailCompanyEl!.textContent = job.company;
 
-  detailLocationEl!.innerHTML = "";
-  if (/^https?:\/\//.test(job.location || "")) {
-    const link = document.createElement("a");
-    link.href = job.location;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = job.location;
-    detailLocationEl!.appendChild(link);
-  } else {
-    detailLocationEl!.textContent = job.location;
+  // A field being typed in keeps what's typed: this also runs on every
+  // background re-render of the table (syncDetailPanel).
+  const switched = detailForm?.dataset.jobId !== job.id;
+  if (detailForm) detailForm.dataset.jobId = job.id;
+  for (const { key, input } of detailFields) {
+    if (switched || document.activeElement !== input) input.value = job[key] || "";
   }
-
-  detailDateEl!.textContent = parseDateAdded(
-    job.dateAdded,
-  ).toLocaleDateString();
-  detailNoteEl!.value = job.notes || "";
+  if (switched || document.activeElement !== detailNoteEl) detailNoteEl!.value = job.notes || "";
+  // A different application starts with no red/green states.
+  if (switched) detailFeedback?.reset();
 
   detailPanel.setAttribute(
     "aria-label",
@@ -790,6 +784,20 @@ async function handleDetailDelete(): Promise<void> {
     await restoreJob(jobId);
     renderJobs();
   });
+}
+
+// Saves one drawer field when it's left, only if it passes its check (an
+// invalid value keeps showing its message instead). The table, heading and
+// any open copy of the job refresh from the saved value.
+async function saveDetailField(key: DetailFieldKey, input: HTMLInputElement): Promise<void> {
+  const job = currentDetailJob;
+  if (!job) return;
+  const value = key === "dateAdded" ? input.value : input.value.trim();
+  if (DETAIL_RULES[key](value)) return;
+  if ((job[key] || "") === value) return;
+  job[key] = value;
+  await updateJob(job.id, { [key]: value });
+  renderJobs();
 }
 
 function handleDetailNoteInput(): void {
@@ -1181,6 +1189,23 @@ async function clearAllVisible(): Promise<void> {
   );
 }
 
+// --- Job fields: shared by the add dialog and the detail drawer -------------
+
+const DETAIL_FIELD_KEYS = ["jobTitle", "company", "location", "dateAdded"] as const;
+type DetailFieldKey = (typeof DETAIL_FIELD_KEYS)[number];
+
+const requiredRule = (message: string) => (value: string) => (value.trim() ? "" : message);
+
+const DETAIL_RULES: Record<DetailFieldKey, (value: string) => string> = {
+  jobTitle: requiredRule("Enter the job title"),
+  company: requiredRule("Enter the company"),
+  location: requiredRule("Enter the location"),
+  dateAdded: (value) => {
+    if (!value) return "Enter the date you applied";
+    return value > todayLocal() ? "The date can't be in the future" : "";
+  },
+};
+
 // --- Add an application by hand (full view only) ----------------------------
 // Goes through addJob like a capture, so the duplicate check and the free
 // limit apply the same way.
@@ -1201,20 +1226,12 @@ function initAddJob(): void {
   const statusSelect = field<HTMLSelectElement>("status");
   STATUS_ORDER.forEach((status) => statusSelect.add(new Option(STATUS_META[status].label, status)));
 
-  // Everything but the notes is required.
-  const required = (name: string, message: string) =>
-    cardField(field<HTMLInputElement>(name), (value) => (value.trim() ? "" : message));
+  // Everything but the notes is required (same checks as the drawer's).
   const feedback = createFormFeedback({
     submit,
-    fields: [
-      required("company", "Enter the company"),
-      required("jobTitle", "Enter the job title"),
-      required("location", "Enter the location"),
-      cardField(field<HTMLInputElement>("dateAdded"), (value) => {
-        if (!value) return "Enter the date you applied";
-        return value > todayLocal() ? "The date can't be in the future" : "";
-      }),
-    ],
+    fields: (["company", "jobTitle", "location", "dateAdded"] as const).map((key) =>
+      cardField(field<HTMLInputElement>(key), DETAIL_RULES[key]),
+    ),
     onInput: () => reveal(error, null),
   });
 
@@ -1372,12 +1389,28 @@ export function initDashboard(options: InitDashboardOptions = {}): void {
     detailDeleteBtn = document.getElementById("detail-delete");
     detailRoleEl = document.getElementById("detail-role");
     detailStatusGroup = document.getElementById("detail-status");
-    detailCompanyEl = document.getElementById("detail-company");
-    detailLocationEl = document.getElementById("detail-location");
-    detailDateEl = document.getElementById("detail-date");
     detailNoteEl = document.getElementById(
       "detail-note",
     ) as HTMLTextAreaElement | null;
+    detailForm = document.getElementById("detail-form") as HTMLFormElement | null;
+    if (detailForm) {
+      detailFields = DETAIL_FIELD_KEYS.map((key) => ({
+        key,
+        input: document.getElementById(`detail-${key}`) as HTMLInputElement,
+      }));
+      detailFeedback = createFormFeedback({
+        fields: detailFields.map(({ key, input }) => cardField(input, DETAIL_RULES[key])),
+      });
+      for (const { key, input } of detailFields) {
+        input.addEventListener("change", () => void saveDetailField(key, input));
+      }
+      detailFields.find((f) => f.key === "dateAdded")!.input.max = todayLocal();
+      // Enter in a field saves it (via change) instead of submitting.
+      detailForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+    }
 
     detailOverlay?.addEventListener("click", closeDetail);
     detailCloseBtn?.addEventListener("click", closeDetail);

@@ -231,7 +231,12 @@
     text-align: left;
     text-box-trim: none;
 
-    &:hover {
+    /* Each state hovers in a tint of its own colour, with text that keeps
+       its contrast on it. :active too, or the base button's solid accent
+       would flash through on click. */
+    &:hover,
+    &:active,
+    &:focus-visible {
       background: var(--clr-accent-transparent);
       color: var(--clr-accent-hover);
     }
@@ -249,8 +254,11 @@
     &.dashboard__plan-badge--empty {
       color: var(--clr-rejected-text);
 
-      &:hover {
+      &:hover,
+      &:active,
+      &:focus-visible {
         background: var(--clr-rejected-transparent);
+        color: var(--clr-rejected-text);
       }
     }
 
@@ -258,8 +266,10 @@
       background: color-mix(in srgb, var(--clr-premium) 22%, var(--clr-white));
       color: var(--clr-dark);
 
-      &:hover {
-        background: color-mix(in srgb, var(--clr-premium) 34%, var(--clr-white));
+      &:hover,
+      &:active,
+      &:focus-visible {
+        background: color-mix(in srgb, var(--clr-premium) 38%, var(--clr-white));
         color: var(--clr-dark);
       }
 
@@ -273,27 +283,29 @@
           color: var(--clr-premium);
         }
 
+        /* The crown stays nav-icon sized inside the larger slot. */
         svg {
-          width: 100%;
-          height: 100%;
+          width: 85%;
+          height: 85%;
         }
       }
     }
   }
 
-  /* Takes a nav icon's footprint (1.5em box + 0.25em margin), so the label
-     lines up with the nav labels. */
+  /* Fills a nav icon's footprint (2.1rem: the 1.05rem link text's 1.5em icon
+     + 0.25em margins) with a slightly larger circle and a thinner margin, so
+     the label still lines up with the nav labels. */
   .dashboard__plan-badge-count {
     flex: none;
-    width: var(--space-6);
+    width: 1.85rem;
     aspect-ratio: 1;
-    margin: var(--space-1);
+    margin: 0.125rem;
     display: grid;
     place-items: center;
     border-radius: 50%;
     background: var(--clr-accent);
     color: var(--clr-light);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     font-weight: 700;
 
     .dashboard__plan-badge--empty & {
@@ -612,48 +624,26 @@
   }
 }
 
-.dashboard__detail-meta {
-  margin: 0;
+/* Editable field cards (_base.css) in two columns; title, date and note
+   span both. Each saves when it's left (dashboard-core.ts). */
+.dashboard__detail-fields {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  row-gap: var(--space-4);
-  column-gap: var(--space-4);
-  padding: var(--space-4) 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--clr-grey);
-  border-bottom: 1px solid var(--clr-grey);
-  font-size: 0.9rem;
 
-  dt {
-    color: var(--clr-muted);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--clr-dark);
-    overflow-wrap: anywhere;
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.dashboard__detail-note-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-
-  > span {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--clr-muted);
-  }
+.dashboard__detail-wide {
+  grid-column: 1 / -1;
 }
 
 .dashboard__detail-note {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  min-height: 7rem;
-  padding: var(--space-3);
-  font: inherit;
-  font-size: 0.9rem;
+  min-height: 6rem;
   line-height: 1.5;
 }
 
@@ -1173,6 +1163,20 @@ th[aria-sort="ascending"] .dashboard__sort svg {
     font-weight: 600;
     word-break: break-word;
   }
+}
+
+/* Claude + Site structure rows, outlined; subgrid keeps their labels and
+   values in the summary's own columns. */
+.capture-log__sources {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-1);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border: 1px solid var(--clr-accent);
+  border-radius: calc(var(--border-radius) / 2);
+  background: var(--clr-accent-transparent);
 }
 
 .capture-log__list details {

@@ -363,23 +363,43 @@
             aria-labelledby="detail-status-label"></div>
         </div>
 
-        <dl class="dashboard__detail-meta">
-          <dt>Company</dt>
-          <dd id="detail-company"></dd>
-          <dt>Location</dt>
-          <dd id="detail-location"></dd>
-          <dt>Date added</dt>
-          <dd id="detail-date"></dd>
-        </dl>
-
-        <label class="dashboard__detail-note-label">
-          <span>Note</span>
-          <textarea
-            class="dashboard__detail-note"
-            id="detail-note"
-            placeholder="Interview dates, contacts, follow-ups…"
-            rows="5"></textarea>
-        </label>
+        <!-- Each field saves when it's left, if valid (dashboard-core.ts). -->
+        <form class="dashboard__detail-fields" id="detail-form" novalidate>
+          <div class="dashboard__detail-field dashboard__detail-wide">
+            <div class="field-card">
+              <label for="detail-jobTitle">Job title</label>
+              <input type="text" id="detail-jobTitle" name="jobTitle" maxlength="200" autocomplete="off" aria-describedby="detail-jobTitle-error" />
+            </div>
+            <div class="reveal" id="detail-jobTitle-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__detail-field">
+            <div class="field-card">
+              <label for="detail-company">Company</label>
+              <input type="text" id="detail-company" name="company" maxlength="200" autocomplete="off" aria-describedby="detail-company-error" />
+            </div>
+            <div class="reveal" id="detail-company-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__detail-field">
+            <div class="field-card">
+              <label for="detail-location">Location</label>
+              <input type="text" id="detail-location" name="location" maxlength="200" autocomplete="off" aria-describedby="detail-location-error" />
+            </div>
+            <div class="reveal" id="detail-location-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__detail-field dashboard__detail-wide">
+            <div class="field-card">
+              <label for="detail-dateAdded">Date applied</label>
+              <input type="date" id="detail-dateAdded" name="dateAdded" aria-describedby="detail-dateAdded-error" />
+            </div>
+            <div class="reveal" id="detail-dateAdded-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__detail-field dashboard__detail-wide">
+            <div class="field-card">
+              <label for="detail-note">Note</label>
+              <textarea class="dashboard__detail-note" id="detail-note" placeholder="Interview dates, contacts, follow-ups…" rows="5"></textarea>
+            </div>
+          </div>
+        </form>
       </div>
 
       <div class="dashboard__detail-footer">

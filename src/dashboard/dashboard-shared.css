@@ -992,25 +992,52 @@
   color: var(--clr-white);
 }
 
+/* The quieter buttons only brighten slightly on hover (a neutral overlay,
+   not the base button's blue). */
 .sync-dialog__secondary {
   border: 1px solid var(--clr-grey-dark);
   background: transparent;
   color: var(--clr-dark);
+
+  &:hover,
+  &:active,
+  &:focus-visible {
+    background: var(--clr-grey);
+    color: var(--clr-dark);
+  }
 }
 
 .sync-dialog__cancel {
   border: none;
   background: transparent;
   color: var(--clr-muted);
+
+  &:hover,
+  &:active,
+  &:focus-visible {
+    background: var(--clr-grey);
+    color: var(--clr-dark);
+  }
 }
 
 /* --- Unlock Premium prompt (shared/premiumPrompt.ts) ----------------------- */
-/* Builds on .sync-dialog; the yellow matches the Premium plan pill. */
+/* Builds on .sync-dialog, with more room between its blocks (badge, title,
+   reason, perks, actions); the yellow matches the Premium plan pill. */
+.premium-dialog {
+  h2 {
+    margin-bottom: var(--space-4);
+  }
+
+  .sync-dialog__actions {
+    margin-top: var(--space-7);
+  }
+}
+
 .premium-dialog__badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   padding: 0.2em 0.8em;
   border-radius: 999px;
   background: var(--clr-premium);
@@ -1020,7 +1047,7 @@
 }
 
 .premium-dialog__perks {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
   display: grid;

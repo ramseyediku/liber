@@ -1,4 +1,4 @@
-// Edits (status/notes/fields) and soft-deletes (deleted: true) an existing
+// Edits (status/notes/fields, including the applied date) and soft-deletes (deleted: true) an existing
 // job. jobs_update_own's RLS policy requires is_permanent_user(), so an
 // anonymous caller can't do this directly — service-role bypasses that,
 // same reasoning as record-save. No quota/limit concerns here: the
@@ -15,6 +15,7 @@ interface UpdateJobBody {
     company: string;
     location: string;
     url: string;
+    dateAdded: string; // YYYY-MM-DD
     deleted: boolean;
   }>;
 }
@@ -36,6 +37,12 @@ Deno.serve(async (req: Request) => {
   if (updates.company !== undefined) patch.company = updates.company;
   if (updates.location !== undefined) patch.location = updates.location;
   if (updates.url !== undefined) patch.url = updates.url;
+  if (updates.dateAdded !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(updates.dateAdded)) {
+      return json({ error: "dateAdded must be YYYY-MM-DD" }, 400);
+    }
+    patch.date_applied = updates.dateAdded;
+  }
   if (updates.deleted !== undefined) patch.deleted = updates.deleted;
 
   const supabase = getServiceClient();

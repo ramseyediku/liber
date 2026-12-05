@@ -86,7 +86,18 @@ footer {
   padding: 1.25rem clamp(1.25rem, 10vw, 11.5rem);
 }
 
-header img {
+/* Logo + wordmark, as in the extension's headers. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.brand img {
   display: block;
   width: 4rem;
   height: 4rem;
