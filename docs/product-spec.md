@@ -20,7 +20,7 @@ an active job search.
 ## Core user flow
 
 1. **First install** — user is taken to the welcome page, enters their name and
-   (optionally) the role they are applying for; the role becomes their first
+   the role they are applying for (both required); the role becomes their first
    job profile. No account is needed: they are a guest. Someone who already has
    an account uses the "Already have an account? Log in" link instead.
 2. **Applying** — user clicks "Apply" (or similar) on any job site. Liber

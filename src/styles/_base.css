@@ -49,6 +49,8 @@
      both the white surface and the grey canvas. Re-declared in the dark
      block below because custom properties resolve where they are declared. */
   --clr-muted: color-mix(in srgb, var(--theme-light-text) 72%, var(--theme-light-surface));
+  /* Hover colour for muted links: full contrast against the page. */
+  --clr-strong: var(--theme-light-text);
 
   --clr-accent: var(--theme-light-accent);
   --clr-accent-hover: var(--theme-light-accent-hover);
@@ -114,6 +116,7 @@
     --clr-grey: var(--theme-dark-grey);
     --clr-grey-dark: var(--theme-dark-grey-dark);
     --clr-muted: color-mix(in srgb, var(--theme-dark-text) 72%, var(--theme-dark-surface));
+    --clr-strong: #fff;
 
     --clr-accent: var(--theme-dark-accent);
     --clr-accent-hover: var(--theme-dark-accent-hover);
@@ -171,32 +174,162 @@ body {
   font-family: var(--heading-font-family);
 }
 
-input {
+/* Text fields, selects and textareas all take the redesigned auth pages'
+   look: a surface box with a hairline border that turns accent on focus,
+   red once left wrong and green once left right (formFeedback.ts sets
+   aria-invalid / data-valid). The states sit in :where() so a component
+   that hides the box (the auth pages' field cards) only needs `border: 0`. */
+:is(input, select, textarea) {
   width: 100%;
   padding: var(--space-5) var(--space-4);
-  border: 0;
+  border: 1px solid var(--clr-grey-dark);
   border-radius: var(--border-radius);
-  background: var(--clr-grey);
+  background: var(--clr-white);
   color: var(--clr-dark);
-  outline: solid 2px transparent;
+  caret-color: var(--clr-accent);
   transition:
-    background-color 350ms ease-in-out,
-    scale 350ms ease-in-out;
+    border-color 300ms cubic-bezier(0.65, 0, 0.45, 1),
+    box-shadow 300ms cubic-bezier(0.65, 0, 0.45, 1);
 
-  &:hover,
-  &:active {
-    scale: 1.005;
-    background-color: var(--clr-grey-dark);
-    transition:
-      background-color 350ms ease-in-out,
-      scale 350ms ease-in-out;
+  &::placeholder {
+    color: var(--clr-muted);
   }
 
-  &:focus {
-    background-color: var(--clr-grey-dark);
+  &:where([aria-invalid="true"]:not(:focus)) {
+    border-color: var(--clr-rejected-text);
+    box-shadow: 0 0 0 1px var(--clr-rejected-text);
+  }
+
+  &:where([data-valid]:not(:focus)) {
+    border-color: var(--clr-offer-dot);
+    box-shadow: 0 0 0 1px var(--clr-offer-dot);
+  }
+
+  &:where(:focus) {
+    border-color: var(--clr-accent);
+    box-shadow: 0 0 0 1px var(--clr-accent);
+  }
+
+  /* The accent border is the focus ring here. */
+  &:focus-visible {
+    outline: none;
   }
 }
 
+/* Field card: the redesigned auth pages' field, used for every form field
+   in the app. The card is the box (label inside, above the value) and
+   carries the focus / wrong / right states; the control inside is bare.
+     <div class="field-card">
+       <label for="x">label</label>
+       <input id="x" />
+       <span class="field-card__check hidden" id="x-check">…tick…</span>
+     </div>
+     <div class="reveal" id="x-error"><p class="field-error"><span></span></p></div> */
+.field-card {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--clr-grey-dark);
+  border-radius: var(--border-radius);
+  background: var(--clr-white);
+  cursor: text;
+  transition:
+    border-color 300ms cubic-bezier(0.65, 0, 0.45, 1),
+    box-shadow 300ms cubic-bezier(0.65, 0, 0.45, 1);
+
+  label {
+    font-size: 0.85rem;
+    color: var(--clr-muted);
+    cursor: text;
+  }
+
+  :is(input, select, textarea) {
+    padding: 0 2.25rem 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 1rem;
+  }
+
+  select {
+    padding-right: 0;
+    cursor: pointer;
+  }
+
+  textarea {
+    padding-right: 0;
+    resize: vertical;
+  }
+
+  /* Wrong/right only shows once the field is left (formFeedback.ts); while
+     it has focus the accent ring wins. data-valid is a bare attribute. */
+  &:not(:focus-within):has([aria-invalid="true"]) {
+    border-color: var(--clr-rejected-text);
+    box-shadow: 0 0 0 1px var(--clr-rejected-text);
+  }
+
+  &:not(:focus-within):has([data-valid]) {
+    border-color: var(--clr-offer-dot);
+    box-shadow: 0 0 0 1px var(--clr-offer-dot);
+  }
+
+  &:focus-within {
+    border-color: var(--clr-accent);
+    box-shadow: 0 0 0 1px var(--clr-accent);
+  }
+}
+
+.field-card__check,
+.field-card__toggle {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+
+  svg {
+    width: 1.25rem;
+    aspect-ratio: 1;
+  }
+}
+
+.field-card__check {
+  color: var(--clr-offer-dot);
+  pointer-events: none;
+}
+
+.field-card .field-card__toggle {
+  width: 2.25rem;
+  aspect-ratio: 1;
+  padding: 0;
+  background: transparent;
+  color: var(--clr-muted);
+
+  &:hover,
+  &:focus {
+    color: var(--clr-dark);
+    background: var(--clr-grey);
+  }
+}
+
+/* A field's message, inside a .reveal under its card. Spacing sits inside
+   the clipped child so it collapses with it. */
+.field-error {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--clr-rejected-text);
+
+  span {
+    display: block;
+    padding: var(--space-2) 0 0 2px;
+  }
+}
+
+/* Filled accent buttons, as on the redesigned pages: bold, no hover zoom,
+   just a colour change. */
 button {
   width: 100%;
   padding: var(--space-4);
@@ -204,16 +337,17 @@ button {
   border-radius: var(--border-radius);
   background: var(--clr-accent);
   color: var(--clr-light);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-box-trim: trim-both cap alphabetic;
-  transition: all 350ms ease-in-out;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
 
   &:hover,
   &:active {
-    transform: scale(1.005);
     background: var(--clr-accent-hover);
-    transition: all 350ms ease-in-out;
   }
 }
 
@@ -277,4 +411,89 @@ button {
   top: var(--space-6);
   left: var(--space-6);
   cursor: pointer;
+}
+
+/* Form feedback (shared/formFeedback.ts). A wrong field or submit button
+   shakes; two identically keyframed classes let a repeat shake restart. */
+@keyframes shake-a {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes shake-b {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.shake-a {
+  animation: shake-a 400ms ease;
+}
+
+.shake-b {
+  animation: shake-b 400ms ease;
+}
+
+/* An error message that slides open under its field. The single child
+   clips while the row grows from 0fr, so it must carry no padding/border
+   of its own; spacing goes on its contents. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms ease,
+    transform 200ms cubic-bezier(0.2, 0, 0, 1);
+
+  & > * {
+    overflow: hidden;
+    min-height: 0;
+    margin: 0;
+  }
+
+  &.on {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-a,
+  .shake-b {
+    animation: none;
+  }
+
+  .reveal {
+    transition: none;
+  }
+}
+
+/* Premium crown (shared/crown.ts). em-sized so it fits whatever text it sits
+   beside; gold in plain-text spots, otherwise the surrounding text colour. */
+:root {
+  --clr-premium: hsl(44, 92%, 62%);
+  --clr-premium-deep: hsl(42, 90%, 38%);
+}
+
+.crown-icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+}
+
+.crown-icon--gold {
+  color: var(--clr-premium-deep);
+
+  @container style(--theme-icon: "🌙") {
+    color: var(--clr-premium);
+  }
 }

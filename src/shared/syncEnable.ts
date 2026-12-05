@@ -26,3 +26,18 @@ export async function turnOnSync(): Promise<boolean> {
   await adoptAccountJobProfile().catch(() => {});
   return true;
 }
+
+// Runs a sync switch's on/off work with the switch showing a spinner in its
+// knob (.dashboard__switch--busy) and ignoring clicks until it's done.
+export async function withSwitchBusy<T>(toggle: HTMLButtonElement, task: () => Promise<T>): Promise<T> {
+  toggle.classList.add("dashboard__switch--busy");
+  toggle.setAttribute("aria-busy", "true");
+  toggle.disabled = true;
+  try {
+    return await task();
+  } finally {
+    toggle.classList.remove("dashboard__switch--busy");
+    toggle.removeAttribute("aria-busy");
+    toggle.disabled = false;
+  }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="What Liber collects, why, and where it is stored." />
+    <title>Liber: Privacy Policy</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="logo.png" alt="Liber" />
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+      </button>
+    </header>
+
+    <main class="legal">
+      <h1>Privacy Policy</h1>
+      <p>Last updated: 4 December 2026</p>
+
+      <h2>Overview</h2>
+      <p>Liber is a browser extension that tracks your job applications. It is local-first: the jobs you save stay on your device unless you turn on Cloud Sync. We don't use your data for advertising, analytics or tracking, and we don't sell it.</p>
+
+      <h2>Information we collect</h2>
+      <ul>
+        <li><strong>Your name and the role you're applying for</strong>, from the welcome screen.</li>
+        <li><strong>Your email address and password</strong>, if you create an account. Without one you use Liber as a guest.</li>
+        <li><strong>Job details</strong> (title, company, location, status, notes) for the jobs you save.</li>
+        <li><strong>Page text from job pages</strong>, only when you confirm saving a job. Nothing is read until you say yes.</li>
+        <li><strong>Payment status and license key</strong>, if you buy Premium. Card details go to Stripe and never reach us.</li>
+      </ul>
+
+      <h2>How we use it</h2>
+      <p>To run the tracker, to read a job's title, company and location from the page you applied on, to sync your jobs across devices when Cloud Sync is on, and to unlock Premium.</p>
+      <p>To read job details, Liber first uses the structured data many job sites include. Otherwise the page text from that one job is sent to Anthropic's Claude API through our server, only to return those fields. For each website, we also store which parts of the page hold the job details, so later visits to that site can skip Claude.</p>
+
+      <h2>Where it is stored</h2>
+      <p>Your saved jobs and job profiles are stored in your browser. With Cloud Sync on, they are also stored in your account on Supabase, where only your signed-in account can read them. Your name, role and account details are stored with your account on Supabase. A short capture log stays in your browser and is cleared when the browser closes.</p>
+
+      <h2>Sharing</h2>
+      <p>We use Supabase (database and accounts), Anthropic (reading job details) and Stripe (payments) to provide Liber. We share data with them only as needed for those jobs, and with no one else.</p>
+
+      <h2>Your rights</h2>
+      <p>You can export your jobs as a CSV and delete your account at any time in Settings. Deleting your account permanently removes your jobs, profiles and account from our servers. Uninstalling the extension removes the data stored in your browser.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about privacy: [add contact email].</p>
+    </main>
+
+    <footer>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+    </footer>
+  </body>
+</html>

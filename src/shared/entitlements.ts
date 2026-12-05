@@ -69,15 +69,50 @@ async function getRestoreCode(): Promise<string | null> {
   return result[RESTORE_CODE_KEY] || null;
 }
 
+// Most accounts one license key can unlock: the buyer's plus this many others
+// (the server's enforce_purchase_device_cap).
+export const MAX_EXTRA_ACCOUNTS_PER_KEY = 5;
+
+export type RestoreResult = "restored" | "not_found" | "device_limit";
+
 // Re-unlocks this account from the code of an earlier purchase.
-export async function redeemRestoreCode(code: string): Promise<boolean> {
+export async function redeemRestoreCode(code: string): Promise<RestoreResult> {
   await ensureSession();
   const { data, error } = await getSupabaseClient().functions.invoke<{ status: string }>(
     "redeem-restore-code",
     { body: { code } },
   );
   if (error) throw error;
-  const restored = data?.status === "restored";
-  if (restored) await accountStorage.set({ [PAID_CACHE_KEY]: true });
-  return restored;
+  const status = data?.status;
+  if (status === "restored") {
+    await accountStorage.set({ [PAID_CACHE_KEY]: true });
+    return "restored";
+  }
+  return status === "device_limit" ? "device_limit" : "not_found";
+}
+
+// Logging in from a guest that bought Premium: the account being logged in to
+// is a different user, so Premium is carried over to it (claim-guest-premium).
+// Call before signing in; returns the guest's token only when there is
+// something to carry over.
+export async function paidGuestToken(): Promise<string | null> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
+    if (!session?.user?.is_anonymous) return null;
+    return (await isPaid()) ? session.access_token : null;
+  } catch {
+    return null;
+  }
+}
+
+// Call after signing in, with the token from paidGuestToken.
+export async function claimGuestPremium(guestToken: string): Promise<void> {
+  const { data, error } = await getSupabaseClient().functions.invoke<{ status: string }>(
+    "claim-guest-premium",
+    { body: { guestToken } },
+  );
+  if (error) throw error;
+  if (data?.status === "claimed") await accountStorage.set({ [PAID_CACHE_KEY]: true });
 }

@@ -1002,7 +1002,8 @@ Stripe needs https URLs and an extension page can't be one.
 | `delete-account` | Deletes jobs, profiles and the auth user |
 | `extract-job-fields` | Claude reads the cleaned HTML → fields + proposed selectors |
 | `site-structure` | `learn` / `report` on the shared `site_structures` table |
-| `create-checkout-session`, `stripe-webhook`, `redeem-restore-code` | Premium purchase and recovery |
+| `create-checkout-session`, `stripe-webhook`, `redeem-restore-code` | Premium purchase and recovery. `redeem-restore-code` answers `{status: "device_limit"}` when `enforce_purchase_device_cap` refuses a 7th account (buyer + 5 others) |
+| `claim-guest-premium` | After a guest who bought Premium logs in to an existing account: copies the guest's `entitlements` row to that account. The caller sends its own JWT (the account) plus the guest's access token, captured by the app just before signing in; the purchase stays linked to the guest |
 
 Database facts (read from the live project): jobs/job_profiles have RLS for
 select/delete own rows; insert/update additionally need `is_permanent_user()`,

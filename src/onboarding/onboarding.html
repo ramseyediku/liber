@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Welcome to Liber</title>
+    <title>Liber: Job Tracking Made Easy</title>
     <script src="../../dist/shared/theme.js"></script>
     <link rel="icon" href="../assets/favicon/favicon.ico" />
     <link
@@ -22,56 +22,78 @@
     <link rel="stylesheet" href="onboarding.css" />
   </head>
   <body>
-    <button
-      type="button"
-      class="dashboard__theme-toggle onboarding__theme-toggle"
-      id="theme-toggle"
-      aria-label="Switch to dark mode">
-      <svg
-        class="theme-icon-sun"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round">
-        <use href="../shared/icons.svg#icon-sun"></use>
-      </svg>
-      <svg
-        class="theme-icon-moon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round">
-        <use href="../shared/icons.svg#icon-moon"></use>
-      </svg>
-    </button>
+    <header class="page-header">
+      <a href="../dashboard/dashboard-full.html"><img src="../assets/logo.png" alt="Liber home" /></a>
+      <div class="page-header__actions">
+        <button
+          type="button"
+          class="dashboard__theme-toggle"
+          id="theme-toggle"
+          aria-label="Switch to dark mode">
+          <svg
+            class="theme-icon-sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <use href="../shared/icons.svg#icon-sun"></use>
+          </svg>
+          <svg
+            class="theme-icon-moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <use href="../shared/icons.svg#icon-moon"></use>
+          </svg>
+        </button>
+      </div>
+    </header>
 
     <main class="onboarding">
-      <img class="logo" src="../assets/logo.png" alt="Liber logo" />
-
       <h1>Welcome to Liber</h1>
       <p>Job tracking made simple.</p>
 
       <form id="onboarding-form" method="post">
-        <label for="name">Your name</label>
-        <input type="text" name="name" id="name" placeholder="Alex Morgan" autocomplete="name" required />
-
-        <label for="profession">What role are you applying for?</label>
-        <input
-          type="text"
-          name="profession"
-          id="profession"
-          placeholder="Software Engineer"
-          autocomplete="off" />
-
-        <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+        <div class="field">
+          <div class="field-card">
+            <label for="name">your name</label>
+            <input type="text" name="name" id="name" autocomplete="name" aria-describedby="name-error" required />
+            <span class="field-card__check hidden" id="name-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <use href="../shared/icons.svg#icon-confirm-check"></use>
+              </svg>
+            </span>
+          </div>
+          <div class="reveal" id="name-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+        </div>
+        <div class="field">
+          <div class="field-card">
+            <label for="profession">what role are you applying for?</label>
+            <input type="text" name="profession" id="profession" autocomplete="organization-title" aria-describedby="profession-error" required />
+            <span class="field-card__check hidden" id="profession-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <use href="../shared/icons.svg#icon-confirm-check"></use>
+              </svg>
+            </span>
+          </div>
+          <div class="reveal" id="profession-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+        </div>
 
         <button type="submit" id="submit-btn">Get started</button>
       </form>
+
+      <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
     </main>
+
+    <footer class="page-footer">
+      <a href="https://ramseyediku.github.io/liber/privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+      <a href="https://ramseyediku.github.io/liber/terms.html" target="_blank" rel="noopener">Terms of use</a>
+    </footer>
 
     <script src="../../vendor/browser-polyfill.js"></script>
     <script type="module" src="../../dist/onboarding/onboarding.js"></script>

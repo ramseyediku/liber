@@ -20,7 +20,7 @@ Zero data entry: capture happens on the apply action on any site, with no per-si
 
 ## Operating Context
 
-- Surfaces: toolbar popup (`src/dashboard/dashboard.html`), full-page dashboard (`dashboard-full.html`), onboarding and auth pages (onboarding, login, signup, reset-password), settings page, and an in-page save prompt plus native browser notifications.
+- Surfaces: toolbar popup (`src/dashboard/dashboard.html`), full-page dashboard (`dashboard-full.html`), onboarding and auth pages (onboarding, login, signup), settings page, and an in-page save prompt plus native browser notifications.
 - Accounts via Supabase Auth (email/password); jobs and profile (name, target profession) stored in Supabase, protected by row-level security.
 - Job details are extracted server-side through a Supabase Edge Function. A short-lived local scrape activity log is viewable in the dashboard.
 - Chromium browsers and Firefox (gecko id set, min 115).

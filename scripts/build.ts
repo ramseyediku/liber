@@ -20,7 +20,6 @@ const esmBuild = {
     "src/onboarding/onboarding.ts",
     "src/onboarding/login.ts",
     "src/onboarding/signup.ts",
-    "src/onboarding/reset-password.ts",
     "src/settings/settings.ts",
   ],
   format: "esm" as const,

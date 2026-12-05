@@ -4,9 +4,9 @@
 // how the save ended. The entries are the rolling log background.ts and
 // content.ts write to storage.session (shared/logStorage.ts), newest first.
 //
-// Shown on unpacked (dev) installs by default, or wherever Settings →
-// Developer turns it on.
-import { isDevInstall } from "../shared/demoData.ts";
+// Shown on unpacked (dev) installs only, unless the liber_show_log_button
+// storage flag says otherwise.
+import { isDevInstall } from "../shared/devInstall.ts";
 import { clearLogs, getLogs } from "../shared/logStorage.ts";
 import type { LogEntry } from "../shared/types.ts";
 
@@ -148,6 +148,10 @@ function mount(): void {
   host = document.createElement("div");
   host.id = HOST_ID;
   host.className = "capture-log";
+  // A manual popover lives in the browser's top layer: out of the page's
+  // flow and stacking entirely, so no panel, overlay or dialog can push it
+  // around or cover it.
+  host.popover = "manual";
 
   const fab = document.createElement("button");
   fab.type = "button";
@@ -164,6 +168,7 @@ function mount(): void {
 
   host.appendChild(fab);
   document.body.appendChild(host);
+  host.showPopover();
 }
 
 function unmount(): void {

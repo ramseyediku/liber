@@ -21,20 +21,21 @@ import {
   isPermanentUser,
 } from "../shared/supabaseClient.ts";
 import { isSyncEnabled, setSyncEnabled } from "../shared/sync.ts";
-import { turnOnSync } from "../shared/syncEnable.ts";
+import { turnOnSync, withSwitchBusy } from "../shared/syncEnable.ts";
 import { requireSetup, welcomeUrl } from "../shared/requireSetup.ts";
 import {
   FREE_JOB_LIMIT,
   isPaid,
+  MAX_EXTRA_ACCOUNTS_PER_KEY,
   redeemRestoreCode,
   startCheckout,
 } from "../shared/entitlements.ts";
 import { parseJobsCsv } from "../shared/csvImport.ts";
-import {
-  isDevInstall,
-  removeDemoJobs,
-  seedDemoJobs,
-} from "../shared/demoData.ts";
+import { cardField, createFormFeedback, reveal, shake } from "../shared/formFeedback.ts";
+import { PREMIUM_REASONS, showPremiumPrompt } from "../shared/premiumPrompt.ts";
+import { initPlanBadge } from "../shared/planBadge.ts";
+import { crownIcon } from "../shared/crown.ts";
+import { toggleProfilePopover } from "../shared/profilePopover.ts";
 import type { Job, JobProfile, Profile } from "../shared/types.ts";
 
 LiberTheme.initToggle(document.getElementById("theme-toggle"));
@@ -56,13 +57,11 @@ const nameForm = el<HTMLFormElement>("name-form");
 const nameInput = el<HTMLInputElement>("display-name");
 const nameAvatar = el("name-avatar");
 const nameSave = el<HTMLButtonElement>("name-save");
-const nameError = el("name-error");
 
 const profileList = el("profile-list");
 const profileForm = el<HTMLFormElement>("profile-form");
 const newProfileInput = el<HTMLInputElement>("new-profile");
 const profileAddBtn = el<HTMLButtonElement>("profile-add");
-const profileError = el("profile-error");
 
 const syncSwitch = el<HTMLButtonElement>("sync-switch");
 const syncLoginLink = el("sync-login-link");
@@ -87,7 +86,7 @@ const planUpgrade = el<HTMLButtonElement>("plan-upgrade");
 const planError = el("plan-error");
 const restoreForm = el<HTMLFormElement>("restore-form");
 const restoreInput = el<HTMLInputElement>("restore-code");
-const restoreError = el("restore-error");
+const restoreBtn = el<HTMLButtonElement>("restore-btn");
 
 const accountSignedOut = el("account-signed-out");
 const accountSignedIn = el("account-signed-in");
@@ -95,11 +94,9 @@ const accountSignedInEnd = el("account-signed-in-end");
 const emailForm = el<HTMLFormElement>("email-form");
 const emailInput = el<HTMLInputElement>("account-email");
 const emailSave = el<HTMLButtonElement>("email-save");
-const emailError = el("email-error");
 const passwordForm = el<HTMLFormElement>("password-form");
 const passwordInput = el<HTMLInputElement>("account-password");
 const passwordSave = el<HTMLButtonElement>("password-save");
-const passwordError = el("password-error");
 const signedInAs = el("signed-in-as");
 const logoutBtn = el<HTMLButtonElement>("logout-btn");
 
@@ -107,7 +104,6 @@ const deleteDialog = el<HTMLDialogElement>("delete-dialog");
 const deleteForm = el<HTMLFormElement>("delete-form");
 const deleteConfirmInput = el<HTMLInputElement>("delete-confirm");
 const deleteConfirmBtn = el<HTMLButtonElement>("delete-confirm-btn");
-const deleteError = el("delete-error");
 
 const toast = el("toast");
 const toastText = el("toast-text");
@@ -128,11 +124,10 @@ function showToast(message: string): void {
   toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
 }
 
-// Error pills hold a <span> for the message; null/"" hides the pill.
+// For errors that aren't about one field (checkout, import); field errors
+// go through each form's createFormFeedback. null/"" slides the pill shut.
 function setError(pill: HTMLElement, message: string | null): void {
-  pill.classList.toggle("hidden", !message);
-  const span = pill.querySelector("span");
-  if (span && message) span.textContent = message;
+  reveal(pill, message || null);
 }
 
 function initialOf(name: string): string {
@@ -188,21 +183,29 @@ function initSidebarToggle(): void {
 
 // --- Profile (display name) -------------------------------------------------
 
+// Save stays disabled while the name is unchanged; an invalid change leaves
+// it clickable so pressing it shakes and explains.
 function syncNameForm(): void {
-  const draft = nameInput.value.trim();
-  const empty = draft.length === 0;
   nameAvatar.textContent = initialOf(nameInput.value);
-  nameInput.setAttribute("aria-invalid", empty ? "true" : "false");
-  setError(nameError, empty ? "Enter a display name" : null);
-  nameSave.disabled = empty || draft === savedName;
+  nameSave.disabled = nameInput.value.trim() === savedName;
 }
 
-nameInput.addEventListener("input", syncNameForm);
+const nameFeedback = createFormFeedback({
+  submit: nameSave,
+  fields: [
+    cardField(
+      nameInput,
+      (value) => (value.trim() ? "" : "Enter a display name"),
+    ),
+  ],
+  onInput: syncNameForm,
+});
 
 nameForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!nameFeedback.attempt()) return;
   const draft = nameInput.value.trim();
-  if (!draft || draft === savedName) return;
+  if (draft === savedName) return;
 
   nameSave.disabled = true;
   try {
@@ -214,7 +217,7 @@ nameForm.addEventListener("submit", async (event) => {
     accountAvatar.textContent = initialOf(draft);
     showToast("Display name saved");
   } catch (err) {
-    setError(nameError, errorMessage(err));
+    nameFeedback.fail(0, errorMessage(err));
   } finally {
     syncNameForm();
   }
@@ -272,18 +275,32 @@ async function loadJobProfiles(): Promise<void> {
   renderImportOptions();
 }
 
+// Empty is fine while just passing through the field; it only counts as an
+// error when Add is pressed.
+const profileFeedback = createFormFeedback({
+  fields: [
+    cardField(
+      newProfileInput,
+      (value) => {
+        const name = value.trim().toLowerCase();
+        return name && jobProfiles.some((p) => p.name.trim().toLowerCase() === name)
+          ? "You already have a job profile with that name"
+          : "";
+      },
+    ),
+  ],
+});
+
 profileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  setError(profileError, null);
-  const name = newProfileInput.value.trim();
-  if (!name) {
-    setError(profileError, "Enter a name for the job profile");
+  if (!profileFeedback.attempt()) {
+    shake(profileAddBtn);
     return;
   }
-  if (
-    jobProfiles.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())
-  ) {
-    setError(profileError, "You already have a job profile with that name");
+  const name = newProfileInput.value.trim();
+  if (!name) {
+    profileFeedback.fail(0, "Enter a name for the job profile");
+    shake(profileAddBtn);
     return;
   }
 
@@ -291,17 +308,15 @@ profileForm.addEventListener("submit", async (event) => {
   try {
     const result = await createJobProfile(name);
     if (result.status === "limit") {
-      setError(
-        profileError,
-        "The free plan includes 1 job profile. Unlock Liber for unlimited job profiles.",
-      );
+      showPremiumPrompt(PREMIUM_REASONS.jobProfiles);
       return;
     }
     newProfileInput.value = "";
+    profileFeedback.reset();
     await loadJobProfiles();
     showToast(`Job profile "${result.profile.name}" added`);
   } catch (err) {
-    setError(profileError, errorMessage(err));
+    profileFeedback.fail(0, errorMessage(err));
   } finally {
     profileAddBtn.disabled = false;
   }
@@ -328,17 +343,18 @@ async function renderSyncRow(permanent: boolean): Promise<void> {
 
 syncSwitch.addEventListener("click", async () => {
   const enable = syncSwitch.getAttribute("aria-checked") !== "true";
-  if (enable) {
-    // Asks which version wins if this device and the cloud differ, then uploads
-    // what was saved while sync was off (see syncEnable.ts).
-    if (!(await turnOnSync())) {
-      await renderSyncRow(true); // cancelled or not logged in: leave it off
-      return;
+  const done = await withSwitchBusy(syncSwitch, async () => {
+    if (enable) {
+      // Asks which version wins if this device and the cloud differ, then
+      // uploads what was saved while sync was off (see syncEnable.ts).
+      if (!(await turnOnSync())) return false; // cancelled or not logged in
+    } else {
+      await setSyncEnabled(false);
     }
-  } else {
-    await setSyncEnabled(false);
-  }
+    return true;
+  });
   await renderSyncRow(true);
+  if (!done) return;
   await renderExportSummary();
   showToast(enable ? "Cloud sync turned on" : "Cloud sync turned off");
 });
@@ -449,7 +465,7 @@ function renderImportOptions(): void {
     ? previous
     : activeProfileId;
   // Nothing to choose between with a single profile.
-  importSelect.classList.toggle("hidden", jobProfiles.length < 2);
+  el("import-profile-card").classList.toggle("hidden", jobProfiles.length < 2);
 }
 
 async function renderImportDesc(): Promise<void> {
@@ -520,29 +536,49 @@ importFile.addEventListener("change", async () => {
 
 // --- Sign-in details --------------------------------------------------------
 
+// Like the name form: Update is disabled until something changed, and an
+// invalid change leaves it clickable so pressing it shakes and explains.
 function syncEmailForm(): void {
-  const value = emailInput.value.trim();
-  emailSave.disabled = !EMAIL_RE.test(value) || value === currentEmail;
+  emailSave.disabled = emailInput.value.trim() === currentEmail;
 }
 
 function syncPasswordForm(): void {
-  passwordSave.disabled = passwordInput.value.length < MIN_PASSWORD_LENGTH;
+  passwordSave.disabled = passwordInput.value.length === 0;
 }
 
-emailInput.addEventListener("input", () => {
-  setError(emailError, null);
-  syncEmailForm();
+const emailFeedback = createFormFeedback({
+  submit: emailSave,
+  fields: [
+    cardField(
+      emailInput,
+      (value) => {
+        const email = value.trim();
+        if (!email) return "Enter your email address";
+        return EMAIL_RE.test(email) ? "" : "Enter a valid email address";
+      },
+    ),
+  ],
+  onInput: syncEmailForm,
 });
 
-passwordInput.addEventListener("input", () => {
-  setError(passwordError, null);
-  syncPasswordForm();
+// Left empty is fine (nothing to change); a short one isn't.
+const passwordFeedback = createFormFeedback({
+  submit: passwordSave,
+  fields: [
+    cardField(
+      passwordInput,
+      (value) =>
+        value && value.length < MIN_PASSWORD_LENGTH
+          ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+          : "",
+    ),
+  ],
+  onInput: syncPasswordForm,
 });
 
 emailForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  syncEmailForm();
-  if (emailSave.disabled) return;
+  if (!emailFeedback.attempt() || emailSave.disabled) return;
 
   emailSave.disabled = true;
   try {
@@ -550,7 +586,7 @@ emailForm.addEventListener("submit", async (event) => {
       email: emailInput.value.trim(),
     });
     if (error) {
-      setError(emailError, error.message);
+      emailFeedback.fail(0, error.message);
       return;
     }
     // The address only changes once the confirmation link is clicked.
@@ -562,8 +598,7 @@ emailForm.addEventListener("submit", async (event) => {
 
 passwordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  syncPasswordForm();
-  if (passwordSave.disabled) return;
+  if (!passwordFeedback.attempt() || passwordSave.disabled) return;
 
   passwordSave.disabled = true;
   try {
@@ -571,10 +606,11 @@ passwordForm.addEventListener("submit", async (event) => {
       password: passwordInput.value,
     });
     if (error) {
-      setError(passwordError, error.message);
+      passwordFeedback.fail(0, error.message);
       return;
     }
     passwordInput.value = "";
+    passwordFeedback.reset();
     showToast("Password updated");
   } finally {
     syncPasswordForm();
@@ -589,10 +625,23 @@ logoutBtn.addEventListener("click", async () => {
   window.location.href = welcomeUrl(); // start over, as a new guest
 });
 
+// Empty is fine while passing through (e.g. straight to Cancel); anything
+// else typed has to be DELETE.
+const deleteFeedback = createFormFeedback({
+  submit: deleteConfirmBtn,
+  fields: [
+    cardField(
+      deleteConfirmInput,
+      (value) =>
+        value.trim() && value.trim() !== "DELETE" ? "Type DELETE in capitals to confirm" : "",
+    ),
+  ],
+});
+
 el("delete-open").addEventListener("click", () => {
   deleteConfirmInput.value = "";
   deleteConfirmBtn.disabled = true;
-  setError(deleteError, null);
+  deleteFeedback.reset();
   deleteDialog.showModal();
 });
 
@@ -605,17 +654,16 @@ deleteConfirmInput.addEventListener("input", () => {
 
 deleteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (deleteConfirmInput.value.trim() !== "DELETE") return;
+  if (!deleteFeedback.attempt() || deleteConfirmInput.value.trim() !== "DELETE") return;
 
   deleteConfirmBtn.disabled = true;
-  setError(deleteError, null);
   try {
     await deleteAccount();
     window.location.href = "../onboarding/onboarding.html";
   } catch {
     // Deliberately generic: the real cause (network, server, permissions)
     // isn't actionable for the user and shouldn't be shown raw.
-    setError(deleteError, "Something went wrong. Please try again.");
+    deleteFeedback.fail(0, "Something went wrong. Please try again.");
     deleteConfirmBtn.disabled = false;
   }
 });
@@ -629,6 +677,7 @@ async function init(): Promise<void> {
   profile = await getProfile();
   savedName = profile?.name ?? "";
   nameInput.value = savedName;
+  nameFeedback.render();
   syncNameForm();
 
   loginLink.classList.toggle("hidden", permanent);
@@ -643,6 +692,7 @@ async function init(): Promise<void> {
     currentEmail = data.user?.email ?? "";
     emailInput.value = currentEmail;
     signedInAs.textContent = `Signed in as ${currentEmail}`;
+    emailFeedback.render();
     syncEmailForm();
   }
 
@@ -656,9 +706,16 @@ async function init(): Promise<void> {
 
 // --- Plan -------------------------------------------------------------------
 
+// Empty only counts as an error when Restore is pressed.
+const restoreFeedback = createFormFeedback({
+  fields: [cardField(restoreInput)],
+});
+
 async function renderPlan(): Promise<void> {
   const paid = await isPaid().catch(() => false);
-  planBadge.textContent = paid ? "Premium" : "Free";
+  if (paid) planBadge.replaceChildren(crownIcon(), "Premium");
+  else planBadge.textContent = "Free";
+  planBadge.classList.toggle("settings__badge--premium", paid);
   planDesc.textContent = paid
     ? "You're on Premium. Thanks for supporting Liber."
     : "You're on the free plan. Unlock Liber once to remove every limit.";
@@ -667,7 +724,7 @@ async function renderPlan(): Promise<void> {
   planPremiumTag.classList.toggle("hidden", !paid);
   planUpgrade.classList.toggle("hidden", paid);
   restoreForm.classList.toggle("hidden", paid);
-  if (paid) setError(restoreError, null);
+  if (paid) restoreFeedback.reset();
 }
 
 planUpgrade.addEventListener("click", async () => {
@@ -685,25 +742,32 @@ planUpgrade.addEventListener("click", async () => {
 
 restoreForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  setError(restoreError, null);
+  restoreFeedback.attempt();
   const code = restoreInput.value.trim();
   if (!code) {
-    setError(restoreError, "Enter your license key");
+    restoreFeedback.fail(0, "Enter your license key");
+    shake(restoreBtn);
     return;
   }
-  const restoreBtn = el<HTMLButtonElement>("restore-btn");
   restoreBtn.disabled = true;
   try {
-    if (await redeemRestoreCode(code)) {
+    const result = await redeemRestoreCode(code);
+    if (result === "restored") {
       restoreInput.value = "";
+      restoreFeedback.reset();
       await renderPlan();
       await renderImportDesc();
       showToast("Premium restored");
+    } else if (result === "device_limit") {
+      restoreFeedback.fail(
+        0,
+        `This key is already in use on ${MAX_EXTRA_ACCOUNTS_PER_KEY + 1} accounts, the most one key covers. Use it on one of those, or buy Premium for this account.`,
+      );
     } else {
-      setError(restoreError, "That key wasn't recognised");
+      restoreFeedback.fail(0, "That key wasn't recognised");
     }
   } catch {
-    setError(restoreError, "Couldn't check the key. Try again.");
+    restoreFeedback.fail(0, "Couldn't check the key. Try again.");
   } finally {
     restoreBtn.disabled = false;
   }
@@ -715,52 +779,22 @@ document.addEventListener("visibilitychange", () => {
 });
 void renderPlan();
 
-// --- Developer (unpacked installs only) -------------------------------------
+// --- Account popover (profile avatar, same as the dashboard's) ---------------
 
-if (isDevInstall()) {
-  el("dev-card").classList.remove("hidden");
-  el("tab-dev").classList.remove("hidden");
+accountAvatar.addEventListener("click", () =>
+  toggleProfilePopover(accountAvatar, {
+    name: savedName,
+    onSyncChange: async () => {
+      await renderSyncRow(true);
+      await renderExportSummary();
+    },
+  }),
+);
 
-  // Floating capture-log button (content.ts). On by default for dev installs.
-  const LOG_BUTTON_FLAG = "liber_show_log_button";
-  const logSwitch = el<HTMLButtonElement>("logbtn-switch");
-  const paintLogSwitch = (on: boolean) => {
-    logSwitch.setAttribute("aria-checked", String(on));
-    logSwitch.classList.toggle("dashboard__switch--on", on);
-  };
-  (
-    browser.storage.local.get(LOG_BUTTON_FLAG) as Promise<
-      Record<string, unknown>
-    >
-  ).then((r) =>
-    paintLogSwitch(
-      typeof r[LOG_BUTTON_FLAG] === "boolean"
-        ? (r[LOG_BUTTON_FLAG] as boolean)
-        : true,
-    ),
-  );
-  logSwitch.addEventListener("click", async () => {
-    const next = logSwitch.getAttribute("aria-checked") !== "true";
-    await browser.storage.local.set({ [LOG_BUTTON_FLAG]: next });
-    paintLogSwitch(next);
-  });
+// --- About ------------------------------------------------------------------
 
-  el("demo-load").addEventListener("click", async () => {
-    const count = await seedDemoJobs();
-    await renderExportSummary();
-    showToast(
-      (await isSyncEnabled())
-        ? `${count} demo jobs added. Turn off Cloud sync to see them.`
-        : `${count} demo jobs added`,
-    );
-  });
-
-  el("demo-remove").addEventListener("click", async () => {
-    const count = await removeDemoJobs();
-    await renderExportSummary();
-    showToast(count ? `${count} demo jobs removed` : "No demo jobs to remove");
-  });
-}
+el("about-version").textContent =
+  `Job tracking made easy. Version ${browser.runtime.getManifest().version}.`;
 
 // --- Section tabs -----------------------------------------------------------
 
@@ -806,6 +840,10 @@ const hashTab = tabs.find(
 if (hashTab) selectTab(hashTab);
 
 initSidebarToggle();
+initPlanBadge(() => {
+  const planTab = tabs.find((t) => t.dataset.panel === "plan");
+  if (planTab) selectTab(planTab);
+});
 requireSetup().then((ready) => {
   if (ready) init();
 });

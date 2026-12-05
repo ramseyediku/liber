@@ -43,10 +43,6 @@ export interface Auth {
   }): Promise<AuthResult<AuthUserSessionResult>>;
   signInAnonymously(): Promise<AuthResult<AuthUserSessionResult>>;
   signOut(): Promise<{ error: AuthError | null }>;
-  resetPasswordForEmail(
-    email: string,
-    options?: { redirectTo?: string },
-  ): Promise<AuthResult<Record<string, never> | null>>;
   updateUser(attrs: {
     email?: string;
     password?: string;

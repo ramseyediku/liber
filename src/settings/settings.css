@@ -75,29 +75,38 @@
   }
 }
 
+/* A row reads top to bottom: its title and description, then what acts on
+   it (a field, then its button), each button at its natural width. */
 .settings__row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-8);
-  padding: var(--space-4) 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
 
-  &.settings__row--stack {
-    flex-direction: column;
-    align-items: stretch;
-    row-gap: var(--space-8);
-
-    /* The 18rem flex-basis is a width for side-by-side rows; in a column
-       it would become an 18rem-tall gap. */
-    .settings__text {
-      flex: none;
-    }
+  /* The flex-basis widths below are for side-by-side layouts; in a column
+     they would become tall gaps. */
+  > .settings__text,
+  > .settings__field {
+    flex: none;
+    align-self: stretch;
   }
 
-  &.settings__row--form,
-  &.settings__add-profile {
-    align-items: flex-end;
+  &.settings__row--stack {
+    align-items: stretch;
+    row-gap: var(--space-8);
+  }
+
+  /* An on/off switch stays beside its label, like a switch usually does. */
+  &.settings__row--switch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-8);
+
+    > .settings__text {
+      flex: 1 1 auto;
+    }
   }
 }
 
@@ -124,48 +133,30 @@
   opacity: 0.65;
 }
 
+/* A .field-card (see _base.css) laid out in a settings row. */
 .settings__field {
   flex: 1 1 18rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-
-  label {
-    font-size: 0.9rem;
-    line-height: 1.5rem;
-  }
-
-  /* Warning sits directly under its input, left edges aligned. */
-  .settings__error {
-    align-self: flex-start;
-    margin: 0;
-  }
-
-  input {
-    height: 3.2rem;
-    padding: 0 var(--space-4);
-    font-size: 1rem;
-  }
 }
 
-/* Profile card: avatar + name field + Save on one line. */
-/* Top-aligned (not bottom) so the warning appearing under the input doesn't
-   push the avatar or Save button around; their margins below line them up
-   with the 3.2rem input (label 1.5rem + 0.5em gap above it). */
+/* Its message slides open under the row it belongs to. */
+.settings__field-error {
+  margin-bottom: var(--space-2);
+}
+
+/* Profile card: avatar + name field + Save on one line, centred on each
+   other; the field's message opens below the whole row. */
 .settings__name-form {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  padding: var(--space-4) 0;
-}
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-6) 0;
 
-.settings__name-form .settings__big-avatar {
-  margin-top: 1.6rem;
-}
-
-.settings__name-form .settings__btn {
-  margin-top: 2.15rem;
+  /* Save sits under the field, left edges aligned. */
+  .settings__btn {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 .settings__big-avatar {
@@ -198,7 +189,7 @@
   justify-content: center;
   gap: var(--space-2);
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 
@@ -299,14 +290,34 @@
   }
 }
 
+/* Half the usual radius: at this small size that gives the same rounded
+   rectangle as the sidebar's nav and Premium items (the full radius would
+   turn it into a pill). */
 .settings__badge {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   padding: 0.25em 0.8em;
-  border-radius: var(--border-radius);
+  border-radius: calc(var(--border-radius) / 2);
   background: var(--clr-accent-transparent);
   color: var(--clr-accent);
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+/* The plan badge once paid: Premium's light yellow, crown in the deeper one. */
+.settings__badge--premium {
+  background: color-mix(in srgb, var(--clr-premium) 30%, var(--clr-white));
+  color: var(--clr-dark);
+
+  .crown-icon {
+    color: var(--clr-premium-deep);
+
+    @container style(--theme-icon: "🌙") {
+      color: var(--clr-premium);
+    }
+  }
 }
 
 /* Export: profile picker + button */
@@ -316,16 +327,9 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 
-  select {
-    height: 2.9rem;
-    max-width: 14rem;
-    padding: 0 var(--space-4);
-    border: 0;
-    border-radius: var(--border-radius);
-    background: var(--clr-grey);
-    color: var(--clr-dark);
-    font: inherit;
-    font-size: 0.95rem;
+  .settings__select {
+    flex: 0 1 14rem;
+    min-width: 10rem;
   }
 }
 
@@ -349,9 +353,6 @@
   }
 }
 
-.settings__field input[aria-invalid="true"] {
-  outline: 2px solid color-mix(in srgb, var(--clr-rejected-text) 55%, transparent);
-}
 
 /* Toast */
 .settings__toast {
@@ -412,22 +413,18 @@
     opacity: 0.8;
   }
 
-  label {
-    display: block;
-    margin-top: var(--space-5);
-    font-size: 0.9rem;
-  }
-
-  input {
-    margin-top: var(--space-2);
-    height: 3rem;
-    padding: 0 var(--space-4);
-    letter-spacing: 0.04em;
-  }
-
-  .settings__error {
-    margin: var(--space-3) 0 0;
+  /* The dialog's paragraph spacing would hold the closed error open. */
+  .field-error {
+    margin: 0;
     opacity: 1;
+  }
+
+  .settings__dialog-field {
+    margin-top: var(--space-5);
+
+    input {
+      letter-spacing: 0.04em;
+    }
   }
 }
 
@@ -495,11 +492,23 @@
 
   h3 {
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
     font-size: 1.3rem;
   }
 
+  /* Outlined in the Premium gold, like the sidebar's Premium item. */
   &.settings__plan--premium {
-    border: 2px solid var(--clr-accent);
+    border: 2px solid var(--clr-premium);
+
+    .settings__plan-tag {
+      color: var(--clr-premium-deep);
+
+      @container style(--theme-icon: "🌙") {
+        color: var(--clr-premium);
+      }
+    }
   }
 }
 

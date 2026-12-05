@@ -7,6 +7,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.1.0] - Unreleased
 
 ### Added
+- Sidebar plan pill (dashboard and Settings): free accounts see how many free
+  saves are left and can open the Premium prompt from it; Premium accounts see a
+  yellow "Premium" pill that opens Settings → Plan.
+- An "Unlock Liber Premium" prompt wherever the free plan blocks something
+  (adding a job past the free limit, adding another job profile), with a button
+  straight to checkout.
+- Settings → About, with the version and links to the privacy policy and terms. The
+  Developer section (capture-log switch, demo data) is gone; the capture log
+  button still shows on unpacked installs.
+- Restoring Premium with a key already used on the maximum number of accounts
+  (buyer + 5) now says so instead of a generic error.
+- Logging in from a guest that bought Premium carries Premium over to the account
+  (new `claim-guest-premium` function); logging in on a new device starts the
+  account's job profile from its saved role instead of "General".
+- Cloud Sync switches show a small spinner while turning sync on or off.
+- Settings: each row's buttons sit under its title and description (the Cloud
+  sync switch stays beside its label), and the profile avatar opens the same
+  account popover as on the dashboard (now one shared module).
+- Public Terms of Use and Privacy Policy pages on the site, linked from a footer
+  on the welcome, login and sign-up pages and every site page
+  (footer links turn full-contrast on hover). A Pricing page is published too but
+  not linked from anywhere yet. Site pages get a light/dark toggle (saved per
+  browser, otherwise following the OS). The auth pages also get
+  a header (logo, theme toggle, "Try for free") and field cards with the label
+  inside. The welcome page now requires the role (2-60 characters) and the name
+  (3-30, as on sign-up). Submit buttons always look active; pressing one early
+  shakes it and the wrong fields.
+- Sign-up also asks for the role you're applying for (2-60 characters, same
+  checks as the welcome page), prefilled from the welcome page when given there.
+  Changing it renames the active job profile only if that profile still has the
+  old role's name.
+- Form fields in Settings and the add-application dialog are now the same
+  label-inside cards as the auth pages. Adding an application by hand requires
+  every field except notes, and no longer asks for a job link.
+- The pagination sits centred in the space between the table and the bottom of
+  the page; the profile popover has more breathing room; the capture log button
+  lives in the browser's top layer so nothing on the page can move or cover it.
+- Every text field, select and textarea in the app (dashboard, popup, Settings,
+  dialogs) now looks like the redesigned auth pages: a surface box with a thin
+  border, an accent ring on focus, red/green once left wrong/right. Filled
+  buttons are bold with a colour-only hover (no zoom).
+- One form behaviour everywhere (welcome, login, sign-up, every
+  Settings form, the add-application dialog), via `shared/formFeedback.ts`: a
+  field is checked when you leave it rather than as you type, refocusing it hides
+  its error until you leave again, errors slide open and shut, and a wrong field
+  (or a submit pressed too early) gives a short shake. A wrong login marks both
+  fields with "Incorrect email or password."
 - Payments: Stripe Checkout returns to `site/thanks.html` / `site/cancelled.html`
   on GitHub Pages; the restore-code screen is back (show + copy the code once
   paid, enter one to restore), and an unfinished checkout's code is reused by the

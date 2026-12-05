@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Create account — Liber</title>
+    <title>Liber: Register</title>
     <script src="../../dist/shared/theme.js"></script>
     <link rel="icon" href="../assets/favicon/favicon.ico" />
     <link
@@ -22,103 +22,104 @@
     <link rel="stylesheet" href="onboarding.css" />
   </head>
   <body>
-    <button
-      type="button"
-      class="dashboard__theme-toggle onboarding__theme-toggle"
-      id="theme-toggle"
-      aria-label="Switch to dark mode">
-      <svg
-        class="theme-icon-sun"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round">
-        <use href="../shared/icons.svg#icon-sun"></use>
-      </svg>
-      <svg
-        class="theme-icon-moon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round">
-        <use href="../shared/icons.svg#icon-moon"></use>
-      </svg>
-    </button>
+    <header class="page-header">
+      <a href="../dashboard/dashboard-full.html"><img src="../assets/logo.png" alt="Liber home" /></a>
+      <div class="page-header__actions">
+        <button
+          type="button"
+          class="dashboard__theme-toggle"
+          id="theme-toggle"
+          aria-label="Switch to dark mode">
+          <svg
+            class="theme-icon-sun"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <use href="../shared/icons.svg#icon-sun"></use>
+          </svg>
+          <svg
+            class="theme-icon-moon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <use href="../shared/icons.svg#icon-moon"></use>
+          </svg>
+        </button>
+        <a class="page-header__cta" href="onboarding.html">Try for free</a>
+      </div>
+    </header>
 
-    <main class="onboarding onboarding--auth">
-      <img class="logo" src="../assets/logo.png" alt="Liber logo" />
-
-      <a class="auth-back" href="../dashboard/dashboard-full.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <use href="../shared/icons.svg#icon-chevron-left"></use>
-        </svg>
-        Back to dashboard
-      </a>
-
-      <h1>Create your account</h1>
-      <p>An account lets you turn on cloud sync and see your applications on any device.</p>
+    <main class="onboarding">
+      <h1>Create account</h1>
 
       <form id="signup-form" method="post">
-        <div class="auth-field">
-          <label for="name">Display name</label>
-          <div class="auth-field__control">
-            <input type="text" name="name" id="name" autocomplete="nickname" placeholder="Alex Morgan" required />
-          </div>
-          <p class="auth-field__error hidden" id="name-error">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <use href="../shared/icons.svg#icon-alert-circle"></use>
-            </svg>
-            <span>Enter a display name</span>
-          </p>
-        </div>
-
-        <div class="auth-field">
-          <label for="email">Email</label>
-          <div class="auth-field__control auth-field__control--checkable">
-            <input type="email" name="email" id="email" autocomplete="username" inputmode="email" placeholder="you@example.com" required />
-            <span class="auth-field__check hidden" id="email-check">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="field">
+          <div class="field-card">
+            <label for="name">name</label>
+            <input type="text" name="name" id="name" autocomplete="name" placeholder="Alex Morgan" aria-describedby="name-error" required />
+            <span class="field-card__check hidden" id="name-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <use href="../shared/icons.svg#icon-confirm-check"></use>
               </svg>
             </span>
           </div>
-          <p class="auth-field__error hidden" id="email-error">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <use href="../shared/icons.svg#icon-alert-circle"></use>
-            </svg>
-            <span></span>
-          </p>
+          <div class="reveal" id="name-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
         </div>
-
-        <div class="auth-field">
-          <label for="password">Password</label>
-          <div class="auth-field__control auth-field__control--toggle">
-            <input type="password" name="password" id="password" autocomplete="new-password" placeholder="At least 8 characters" required />
-            <button type="button" class="auth-field__toggle" id="toggle-password" aria-label="Show password">
+        <div class="field">
+          <div class="field-card">
+            <label for="profession">what role are you applying for?</label>
+            <input type="text" name="profession" id="profession" autocomplete="organization-title" aria-describedby="profession-error" required />
+            <span class="field-card__check hidden" id="profession-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <use href="../shared/icons.svg#icon-confirm-check"></use>
+              </svg>
+            </span>
+          </div>
+          <div class="reveal" id="profession-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+        </div>
+        <div class="field">
+          <div class="field-card">
+            <label for="email">email</label>
+            <input type="email" name="email" id="email" autocomplete="username" inputmode="email" placeholder="you@example.com" aria-describedby="email-error" required />
+            <span class="field-card__check hidden" id="email-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <use href="../shared/icons.svg#icon-confirm-check"></use>
+              </svg>
+            </span>
+          </div>
+          <div class="reveal" id="email-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+        </div>
+        <div class="field">
+          <div class="field-card">
+            <label for="password">password</label>
+            <input type="password" name="password" id="password" autocomplete="new-password" aria-describedby="password-error" required />
+            <button type="button" class="field-card__toggle" id="toggle-password" aria-label="Show password">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <use href="../shared/icons.svg#icon-eye"></use>
               </svg>
             </button>
           </div>
-          <p class="auth-field__error hidden" id="password-error">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <use href="../shared/icons.svg#icon-alert-circle"></use>
-            </svg>
-            <span></span>
-          </p>
+          <div class="reveal" id="password-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
         </div>
 
-        <p class="onboarding__error hidden" id="auth-error"></p>
+        <div class="reveal" id="auth-error" aria-hidden="true"><p class="onboarding__error" role="alert"><span></span></p></div>
 
         <button type="submit" id="submit-btn">Create account</button>
       </form>
 
       <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
     </main>
+
+    <footer class="page-footer">
+      <a href="https://ramseyediku.github.io/liber/privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+      <a href="https://ramseyediku.github.io/liber/terms.html" target="_blank" rel="noopener">Terms of use</a>
+    </footer>
 
     <script src="../../vendor/browser-polyfill.js"></script>
     <script type="module" src="../../dist/onboarding/signup.js"></script>

@@ -69,7 +69,15 @@ export function ensureSession(): Promise<void> {
     ensureSessionPromise = (async () => {
       const supabase = getSupabaseClient();
       const { data } = await supabase.auth.getSession();
-      if (data.session) return; // the common case: no lock needed
+      if (data.session) {
+        // A stored session outlives its user being deleted server-side (from
+        // the dashboard, or delete-account on another device): every auth call
+        // then 403s with user_not_found. Checked once per context; drop it and
+        // fall through to a fresh guest. Offline/other errors keep the session.
+        const { error } = await supabase.auth.getUser();
+        if ((error as { code?: string } | null)?.code !== "user_not_found") return;
+        await supabase.auth.signOut(); // ignores the 403 and clears the local session
+      }
       if (typeof navigator !== "undefined" && navigator.locks) {
         await navigator.locks.request(SESSION_LOCK, createSessionIfMissing);
       } else {

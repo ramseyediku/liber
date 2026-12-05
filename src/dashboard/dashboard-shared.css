@@ -450,18 +450,9 @@
     width: 100%;
     min-height: 10rem;
     padding: var(--space-3);
-    background: var(--clr-light);
-    border: none;
-    border-radius: var(--border-radius);
-    color: var(--clr-dark);
     font-family: inherit;
     font-size: 0.9rem;
     resize: vertical;
-    caret-color: var(--clr-accent);
-
-    &::placeholder {
-      color: var(--clr-muted);
-    }
   }
 }
 
@@ -478,8 +469,8 @@
 }
 
 .dashboard__profile-popover {
-  width: 14rem;
-  padding: var(--space-4) var(--space-4);
+  width: 15rem;
+  padding: var(--space-5);
 }
 
 .dashboard__profile-popover-name {
@@ -498,8 +489,8 @@
 
 .dashboard__profile-popover-signout {
   width: 100%;
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-1);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-2);
   border: 1px solid var(--clr-grey);
   border-radius: var(--border-radius);
   background: transparent;
@@ -602,6 +593,45 @@
 
   .dashboard__switch--on & {
     transform: translateX(1.25rem);
+  }
+}
+
+/* Turning sync on or off (syncEnable.ts withSwitchBusy): a small spinner in
+   the knob until the work is done. */
+.dashboard__switch--busy {
+  cursor: progress;
+
+  .dashboard__switch-knob {
+    display: grid;
+    place-items: center;
+  }
+
+  .dashboard__switch-knob::after {
+    content: "";
+    width: 0.75rem;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    border: 2px solid var(--clr-accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: switch-spin 700ms linear infinite;
+  }
+
+  &.dashboard__switch--on .dashboard__switch-knob::after {
+    border-color: var(--clr-accent-hover);
+    border-right-color: transparent;
+  }
+}
+
+@keyframes switch-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard__switch--busy .dashboard__switch-knob::after {
+    animation-duration: 2s;
   }
 }
 
@@ -805,6 +835,9 @@
 
 .dashboard__profile-premium {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   padding: 0.1rem 0.5rem;
   border-radius: var(--border-radius);
   background: var(--clr-grey);
@@ -864,8 +897,10 @@
 
 /* Plan indicator in the profile popover: borderless pill, gold when paid. */
 .dashboard__plan-pill {
-  display: inline-block;
-  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: var(--space-3);
   padding: 0.2em 0.8em;
   border: none;
   border-radius: 999px;
@@ -875,7 +910,7 @@
   font-weight: 700;
 
   &.dashboard__plan-pill--premium {
-    background: hsl(44, 92%, 62%);
+    background: var(--clr-premium);
     color: hsl(36, 90%, 18%);
   }
 }
@@ -885,8 +920,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--clr-grey);
   font-size: 0.85rem;
   font-weight: 600;
@@ -948,6 +983,10 @@
 }
 
 .sync-dialog__primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
   border: none;
   background: var(--clr-accent);
   color: var(--clr-white);
@@ -963,4 +1002,55 @@
   border: none;
   background: transparent;
   color: var(--clr-muted);
+}
+
+/* --- Unlock Premium prompt (shared/premiumPrompt.ts) ----------------------- */
+/* Builds on .sync-dialog; the yellow matches the Premium plan pill. */
+.premium-dialog__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-bottom: var(--space-3);
+  padding: 0.2em 0.8em;
+  border-radius: 999px;
+  background: var(--clr-premium);
+  color: hsl(36, 90%, 18%);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.premium-dialog__perks {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.92rem;
+
+  li {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  /* Green tick, drawn in CSS like the site's pricing page. */
+  li::before {
+    content: "";
+    flex: none;
+    width: 0.4rem;
+    height: 0.75rem;
+    margin: 0.2rem 0.3rem 0;
+    border: solid var(--clr-offer-dot);
+    border-width: 0 2.5px 2.5px 0;
+    rotate: 45deg;
+  }
+}
+
+.sync-dialog .premium-dialog__error {
+  margin-top: var(--space-3);
+  color: var(--clr-rejected-text);
+  font-size: 0.85rem;
+
+  &:empty {
+    display: none;
+  }
 }

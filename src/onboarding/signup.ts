@@ -1,86 +1,74 @@
-// Create an email/password account. The display name is collected here
-// (changeable later in Settings). On a device already running as a guest
+// Create an email/password account. The display name and the role being
+// applied for are collected here (both prefilled from the Welcome page when
+// given there; changeable later in Settings). On a device already running as a guest
 // (anonymous session) the guest is upgraded in place with updateUser() —
 // same user id, so its applications and job profiles carry over and no
 // orphaned guest account is left behind. signUp() (a brand-new user) is only
 // the fallback when there is no guest session.
 import {
+  getActiveJobProfileId,
+  getAllJobProfiles,
   getProfile,
   markOnboarded,
+  renameActiveJobProfile,
   setProfile,
 } from "../shared/storage.ts";
+import { cardField, createFormFeedback, lengthRule, reveal } from "../shared/formFeedback.ts";
 import { ensureSession, getSupabaseClient } from "../shared/supabaseClient.ts";
+import { emailRule, roleRule, toTitleCase } from "./authField.ts";
 
 LiberTheme.initToggle(document.getElementById("theme-toggle"));
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const form = document.getElementById("signup-form") as HTMLFormElement;
 const emailInput = form.elements.namedItem("email") as HTMLInputElement;
 const passwordInput = form.elements.namedItem("password") as HTMLInputElement;
 const nameInput = form.elements.namedItem("name") as HTMLInputElement;
-const nameError = document.getElementById("name-error")!;
-const emailCheck = document.getElementById("email-check")!;
-const emailError = document.getElementById("email-error")!;
-const passwordError = document.getElementById("password-error")!;
+const professionInput = form.elements.namedItem("profession") as HTMLInputElement;
 const authError = document.getElementById("auth-error")!;
 const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
 const toggleBtn = document.getElementById("toggle-password") as HTMLButtonElement;
 
-let tried = false;
+const feedback = createFormFeedback({
+  submit: submitBtn,
+  fields: [
+    cardField(
+      nameInput,
+      lengthRule(3, 30, "Please enter your name.", "Name must be 3 to 30 characters."),
+    ),
+    cardField(professionInput, roleRule),
+    cardField(emailInput, emailRule),
+    cardField(passwordInput, (value) => {
+      if (!value) return "Please enter a password.";
+      return value.length < 8 ? "Password must be at least 8 characters." : "";
+    }),
+  ],
+  onInput: () => reveal(authError, null),
+});
 
-// A name already given on the Welcome page is prefilled (still editable).
+// A name and role already given on the Welcome page are prefilled (still
+// editable); render() then shows them as already checked.
 getProfile()
   .then((existing) => {
     if (existing?.name && !nameInput.value) nameInput.value = existing.name;
+    if (existing?.profession && !professionInput.value) {
+      professionInput.value = existing.profession;
+    }
+    feedback.render();
   })
   .catch(() => {});
 
-// `check` is the green tick shown on a valid field (email only — password
-// fields have none, so they never get the green outline either).
-function syncField(
-  input: HTMLInputElement,
-  check: HTMLElement | null,
-  error: HTMLElement,
-  valid: boolean,
-): void {
-  if (check) {
-    check.classList.toggle("hidden", !valid);
-    input.toggleAttribute("data-valid", valid);
+// The role names the account's job profile (as on the Welcome page): the
+// active profile takes it while it is still the untouched default
+// ("General") or still carries the previous role's name. A profile the user
+// has since renamed or switched to is left alone.
+async function saveRole(previous: string, role: string): Promise<void> {
+  const [activeId, profiles] = await Promise.all([getActiveJobProfileId(), getAllJobProfiles()]);
+  const name = profiles.find((p) => p.id === activeId)?.name.trim().toLowerCase() ?? "";
+  if (name === role.toLowerCase()) return;
+  if (!name || name === "general" || name === previous.toLowerCase()) {
+    await renameActiveJobProfile(role);
   }
-  const showError = tried && !valid;
-  input.setAttribute("aria-invalid", showError ? "true" : "false");
-  error.classList.toggle("hidden", !showError);
 }
-
-function emailValid(): boolean {
-  return EMAIL_RE.test(emailInput.value.trim());
-}
-
-function passwordValid(): boolean {
-  return passwordInput.value.length >= 8;
-}
-
-function nameValid(): boolean {
-  return nameInput.value.trim().length > 0;
-}
-
-function syncAll(): void {
-  nameInput.setAttribute("aria-invalid", tried && !nameValid() ? "true" : "false");
-  nameError.classList.toggle("hidden", !(tried && !nameValid()));
-  syncField(emailInput, emailCheck, emailError, emailValid());
-  emailError.querySelector("span")!.textContent = emailInput.value.trim()
-    ? "Enter an email address like name@example.com"
-    : "Enter your email address";
-  syncField(passwordInput, null, passwordError, passwordValid());
-  passwordError.querySelector("span")!.textContent = passwordInput.value
-    ? "Password must be at least 8 characters"
-    : "Enter a password";
-}
-
-emailInput.addEventListener("input", syncAll);
-passwordInput.addEventListener("input", syncAll);
-nameInput.addEventListener("input", syncAll);
 
 toggleBtn.addEventListener("click", () => {
   const show = passwordInput.type === "password";
@@ -91,14 +79,13 @@ toggleBtn.addEventListener("click", () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  tried = true;
-  authError.classList.add("hidden");
-  syncAll();
-  if (!nameValid() || !emailValid() || !passwordValid()) return;
+  reveal(authError, null);
+  if (!feedback.attempt()) return;
 
   submitBtn.disabled = true;
   try {
     const existingProfile = await getProfile();
+    const role = toTitleCase(professionInput.value.trim());
 
     await ensureSession();
     const supabase = getSupabaseClient();
@@ -109,8 +96,7 @@ form.addEventListener("submit", async (event) => {
     if (current?.user?.is_anonymous) {
       const { data, error } = await supabase.auth.updateUser({ email, password });
       if (error) {
-        authError.textContent = error.message;
-        authError.classList.remove("hidden");
+        reveal(authError, error.message);
         return;
       }
       // With email confirmation on, the guest only becomes a full account
@@ -118,25 +104,25 @@ form.addEventListener("submit", async (event) => {
       if (data.user?.is_anonymous) {
         await setProfile({
           name: nameInput.value.trim(),
-          profession: existingProfile?.profession ?? "",
+          profession: role,
         });
-        authError.textContent = "Check your email and open the link to finish creating your account.";
-        authError.classList.remove("hidden");
+        await saveRole(existingProfile?.profession ?? "", role);
+        reveal(authError, "Check your email and open the link to finish creating your account.");
         return;
       }
     } else {
       const { error } = await supabase.auth.signUp({ email, password });
       if (error) {
-        authError.textContent = error.message;
-        authError.classList.remove("hidden");
+        reveal(authError, error.message);
         return;
       }
     }
 
     await setProfile({
       name: nameInput.value.trim(),
-      profession: existingProfile?.profession ?? "",
+      profession: role,
     });
+    await saveRole(existingProfile?.profession ?? "", role);
     await markOnboarded();
     window.location.href = "../dashboard/dashboard-full.html";
   } finally {

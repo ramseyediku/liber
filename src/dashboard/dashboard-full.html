@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Liber Dashboard</title>
+    <title>Liber: Dashboard</title>
     <script src="../../dist/shared/theme.js"></script>
     <link rel="icon" href="../assets/favicon/favicon.ico" />
     <link
@@ -89,6 +89,10 @@
           </svg>
           <p class="dashboard__label">Settings</p>
         </a>
+        <button type="button" class="dashboard__plan-badge hidden" id="sidebar-plan">
+          <span class="dashboard__plan-badge-count" id="sidebar-plan-count" aria-hidden="true"></span>
+          <span class="dashboard__label" id="sidebar-plan-text" aria-hidden="true"></span>
+        </button>
       </aside>
 
       <main class="dashboard__main">
@@ -407,36 +411,49 @@
       <form id="add-job-form" novalidate>
         <h2 id="add-job-title">Add an application</h2>
         <div class="dashboard__add-grid">
-          <label>
-            <span>Company</span>
-            <input type="text" name="company" maxlength="200" autocomplete="off" />
-          </label>
-          <label>
-            <span>Job title</span>
-            <input type="text" name="jobTitle" maxlength="200" autocomplete="off" />
-          </label>
-          <label>
-            <span>Location <small>(optional)</small></span>
-            <input type="text" name="location" maxlength="200" autocomplete="off" />
-          </label>
-          <label>
-            <span>Date applied</span>
-            <input type="date" name="dateAdded" />
-          </label>
-          <label>
-            <span>Status</span>
-            <select name="status"></select>
-          </label>
-          <label>
-            <span>Job link <small>(optional)</small></span>
-            <input type="url" name="url" maxlength="2000" placeholder="https://" autocomplete="off" />
-          </label>
-          <label class="dashboard__add-wide">
-            <span>Notes <small>(optional)</small></span>
-            <textarea name="notes" rows="3" placeholder="Interview dates, contacts, follow-ups…"></textarea>
-          </label>
+          <div class="dashboard__add-field">
+            <div class="field-card">
+              <label for="add-company">Company</label>
+              <input type="text" id="add-company" name="company" maxlength="200" autocomplete="off" aria-describedby="add-company-error" />
+            </div>
+            <div class="reveal" id="add-company-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__add-field">
+            <div class="field-card">
+              <label for="add-jobTitle">Job title</label>
+              <input type="text" id="add-jobTitle" name="jobTitle" maxlength="200" autocomplete="off" aria-describedby="add-jobTitle-error" />
+            </div>
+            <div class="reveal" id="add-jobTitle-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__add-field">
+            <div class="field-card">
+              <label for="add-location">Location</label>
+              <input type="text" id="add-location" name="location" maxlength="200" autocomplete="off" aria-describedby="add-location-error" />
+            </div>
+            <div class="reveal" id="add-location-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__add-field">
+            <div class="field-card">
+              <label for="add-dateAdded">Date applied</label>
+              <input type="date" id="add-dateAdded" name="dateAdded" aria-describedby="add-dateAdded-error" />
+            </div>
+            <div class="reveal" id="add-dateAdded-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__add-field dashboard__add-wide">
+            <div class="field-card">
+              <label for="add-status">Status</label>
+              <select id="add-status" name="status" aria-describedby="add-status-error"></select>
+            </div>
+            <div class="reveal" id="add-status-error" aria-hidden="true"><p class="field-error" role="alert"><span></span></p></div>
+          </div>
+          <div class="dashboard__add-field dashboard__add-wide">
+            <div class="field-card">
+              <label for="add-notes">Notes <small>(optional)</small></label>
+              <textarea id="add-notes" name="notes" rows="3" placeholder="Interview dates, contacts, follow-ups…"></textarea>
+            </div>
+          </div>
         </div>
-        <p class="dashboard__add-error" id="add-job-error" role="alert"></p>
+        <div class="reveal" id="add-job-error" aria-hidden="true"><p class="dashboard__add-error" role="alert"><span></span></p></div>
         <div class="dashboard__add-actions">
           <button type="button" class="dashboard__detail-close-btn" id="add-job-cancel">Cancel</button>
           <button type="submit" class="dashboard__add-submit" id="add-job-submit">Add application</button>

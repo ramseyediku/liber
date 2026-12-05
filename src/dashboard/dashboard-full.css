@@ -212,10 +212,107 @@
     }
   }
 
+  /* Plan item at the foot of the sidebar (shared/planBadge.ts), sized and
+     shaped like the nav links above it: free saves left, or "Premium" on a
+     light yellow once paid. Collapsed, only the number (or star) shows, in
+     the spot a nav icon takes. */
+  .dashboard__plan-badge {
+    margin-top: auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--clr-dark);
+    font-size: 1.05rem;
+    font-weight: 500;
+    text-align: left;
+    text-box-trim: none;
+
+    &:hover {
+      background: var(--clr-accent-transparent);
+      color: var(--clr-accent-hover);
+    }
+
+    .dashboard.is-sidebar-collapsed & {
+      justify-content: center;
+      gap: 0;
+    }
+
+    @media (max-width: 600px) {
+      width: auto;
+      margin-top: 0;
+    }
+
+    &.dashboard__plan-badge--empty {
+      color: var(--clr-rejected-text);
+
+      &:hover {
+        background: var(--clr-rejected-transparent);
+      }
+    }
+
+    &.dashboard__plan-badge--premium {
+      background: color-mix(in srgb, var(--clr-premium) 22%, var(--clr-white));
+      color: var(--clr-dark);
+
+      &:hover {
+        background: color-mix(in srgb, var(--clr-premium) 34%, var(--clr-white));
+        color: var(--clr-dark);
+      }
+
+      /* The crown is a deeper shade of the same yellow, straight on the
+         tint (no circle); in dark mode the full yellow reads better. */
+      .dashboard__plan-badge-count {
+        background: none;
+        color: var(--clr-premium-deep);
+
+        @container style(--theme-icon: "🌙") {
+          color: var(--clr-premium);
+        }
+
+        svg {
+          width: 100%;
+          height: 100%;
+        }
+      }
+    }
+  }
+
+  /* Takes a nav icon's footprint (1.5em box + 0.25em margin), so the label
+     lines up with the nav labels. */
+  .dashboard__plan-badge-count {
+    flex: none;
+    width: var(--space-6);
+    aspect-ratio: 1;
+    margin: var(--space-1);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--clr-accent);
+    color: var(--clr-light);
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    .dashboard__plan-badge--empty & {
+      background: var(--clr-rejected-text);
+    }
+  }
+
+  /* A column filling the viewport height, so the pagination (last child)
+     can sit in the middle of whatever space is left under the table. */
   .dashboard__main {
     position: relative;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
     padding: var(--space-8) var(--space-6) var(--space-6);
+
+    .dashboard__pagination {
+      margin: auto;
+    }
 
     /* Row 1: title on the left, theme toggle / login on the right.
        Row 2: the greeting, directly under the title. */
@@ -555,18 +652,9 @@
   resize: vertical;
   min-height: 7rem;
   padding: var(--space-3);
-  border: none;
-  border-radius: var(--border-radius);
-  background: var(--clr-light);
-  color: var(--clr-dark);
   font: inherit;
   font-size: 0.9rem;
   line-height: 1.5;
-  caret-color: var(--clr-accent);
-
-  &::placeholder {
-    color: var(--clr-muted);
-  }
 }
 
 .dashboard__detail-footer {
@@ -958,11 +1046,15 @@ th[aria-sort="ascending"] .dashboard__sort svg {
 
 /* --- Capture log: floating button + panel (dev tool, see captureLog.ts) --- */
 
+/* Shown as a manual popover (top layer), so undo the UA popover box. */
 .capture-log {
   position: fixed;
-  right: var(--space-6);
-  bottom: var(--space-6);
-  z-index: 60;
+  inset: auto var(--space-6) var(--space-6) auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
 
 .capture-log__fab {
@@ -1164,6 +1256,7 @@ th[aria-sort="ascending"] .dashboard__sort svg {
   }
 }
 
+/* Field cards (_base.css) in two columns; status and notes span both. */
 .dashboard__add-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1173,47 +1266,13 @@ th[aria-sort="ascending"] .dashboard__sort svg {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-
-    > span {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--clr-muted);
-    }
-
-    small {
-      font-weight: 500;
-    }
-  }
-
-  input,
-  select,
-  textarea {
-    width: 100%;
-    box-sizing: border-box;
-    height: 2.6rem;
-    padding: 0 var(--space-3);
-    border: none;
-    border-radius: var(--border-radius);
-    background: var(--clr-grey);
-    color: var(--clr-dark);
-    font: inherit;
-    font-size: 0.9rem;
-  }
-
-  input:hover {
-    scale: none;
+  small {
+    font-weight: 500;
   }
 
   textarea {
-    height: auto;
-    min-height: 5rem;
-    padding: var(--space-3);
+    min-height: 4.5rem;
     line-height: 1.5;
-    resize: vertical;
   }
 }
 
@@ -1222,12 +1281,12 @@ th[aria-sort="ascending"] .dashboard__sort svg {
 }
 
 .dashboard__add-error {
-  margin: var(--space-4) 0 0;
   font-size: 0.85rem;
   color: var(--clr-rejected-text);
 
-  &:empty {
-    display: none;
+  span {
+    display: block;
+    padding-top: var(--space-4);
   }
 
   a {

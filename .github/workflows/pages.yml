@@ -1,6 +1,7 @@
-# Publishes site/ (the Stripe Checkout return pages) to GitHub Pages:
-#   https://ramseyediku.github.io/liber/thanks.html
-#   https://ramseyediku.github.io/liber/cancelled.html
+# Publishes site/ to GitHub Pages: the Stripe Checkout return pages and the
+# public terms/privacy pages the extension's footer links to (pricing.html is
+# published but not linked yet).
+#   https://ramseyediku.github.io/liber/{thanks,cancelled,pricing,terms,privacy}.html
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
 name: Pages
 

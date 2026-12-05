@@ -191,6 +191,15 @@ export async function renameActiveJobProfile(name: string): Promise<void> {
   await setActiveJobProfile({ id: active.id, name });
 }
 
+// An account that has never been used on this device starts its active job
+// profile from the account's role (set at sign-up or on the welcome page)
+// rather than "General". No-op once the account has a profile here.
+export async function seedActiveJobProfile(name: string): Promise<void> {
+  const result = (await accountStorage.get(DEFAULT_PROFILE_KEY)) as Record<string, unknown>;
+  if (result[DEFAULT_PROFILE_KEY] || !name.trim()) return;
+  await accountStorage.set({ [DEFAULT_PROFILE_KEY]: { id: crypto.randomUUID(), name } });
+}
+
 // After Cloud Sync is turned on against an existing account: this device's
 // local profile id may not be one of the account's, so the dashboard (which
 // shows only the active profile's jobs) would look empty. Adopt the account's
@@ -239,7 +248,7 @@ export async function setActiveJobProfile(profile: { id: string; name: string })
 // go to Supabase straight away (record-save, which also enforces the free
 // limit); edits and deletes are batched and flushed (flushPendingUpdates).
 
-const DEMO_ID_PREFIX = "demo-"; // sample rows from demoData.ts — never uploaded
+const DEMO_ID_PREFIX = "demo-"; // sample rows from the old dev demo loader — never uploaded
 
 async function readIdList(key: string): Promise<string[]> {
   const result = (await accountStorage.get(key)) as Record<string, string[]>;
@@ -328,6 +337,32 @@ export async function getAllJobs(options: { refresh?: boolean } = {}): Promise<J
 type NewJob = Partial<
   Pick<Job, "company" | "jobTitle" | "url" | "location" | "status" | "dateAdded" | "notes">
 >;
+
+// How many of the free saves this account has used, counted where the limit
+// is enforced: the server's lifetime count (usage.saves_used, see
+// consume_quota) while Cloud Sync is on, this device's own count while it's
+// off (addJobLocally). Falls back to the local count when offline.
+export async function getFreeSavesUsed(): Promise<number> {
+  const local =
+    ((await accountStorage.get(LOCAL_SAVES_KEY)) as Record<string, number>)[LOCAL_SAVES_KEY] || 0;
+  if (!(await isSyncEnabled())) return local;
+  try {
+    await ensureSession();
+    const supabase = getSupabaseClient();
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData?.user?.id;
+    if (!userId) return local;
+    const { data, error } = await supabase
+      .from("usage")
+      .select("saves_used")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return local;
+    return data?.saves_used ?? 0;
+  } catch {
+    return local;
+  }
+}
 
 // Cloud Sync off: the job exists only on this device. The free limit (10
 // saves, the same lifetime count the server keeps) and duplicate check that

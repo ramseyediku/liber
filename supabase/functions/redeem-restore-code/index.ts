@@ -28,7 +28,14 @@ Deno.serve(async (req: Request) => {
     p_user: caller.id,
     p_code_hash: hash,
   });
-  if (error) return json({ error: error.message }, 500);
+  if (error) {
+    // enforce_purchase_device_cap: one key covers the buyer plus at most 5
+    // other accounts. Its own status so the app can say so plainly.
+    if (error.message.includes("purchase device limit reached")) {
+      return json({ status: "device_limit" });
+    }
+    return json({ error: error.message }, 500);
+  }
 
   return json({ status: restored ? "restored" : "not_found" });
 });

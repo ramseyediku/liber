@@ -6,13 +6,21 @@
     <meta name="robots" content="noindex" />
     <!-- The URL carries the license key until the script below strips it. -->
     <meta name="referrer" content="no-referrer" />
-    <title>Liber Premium unlocked</title>
+    <title>Liber: Premium Unlocked</title>
     <link rel="icon" type="image/png" href="logo.png" />
     <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
   </head>
   <body>
+    <header>
+      <img src="logo.png" alt="Liber" />
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+      </button>
+    </header>
+
     <main>
-      <span class="brand"><img src="logo.png" alt="" />Liber</span>
       <span class="badge" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
@@ -29,8 +37,6 @@
 
       <section class="key" id="key" hidden>
         <h2>Your license key</h2>
-        <p>Save it somewhere safe. You'll need it to restore Premium.</p>
-        z
         <div class="key__field">
           <input
             id="key-value"
@@ -56,9 +62,16 @@
             </svg>
           </button>
         </div>
+        <p>Save it somewhere safe. You'll need it to restore Premium.</p>
         <p class="key__status" id="key-status" role="status"></p>
       </section>
+      <p>You can close this tab and go back to Liber.</p>
     </main>
+
+    <footer>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+    </footer>
 
     <script>
       // create-checkout-session appends ?code=<16 chars>. Read it, then drop it

@@ -17,16 +17,18 @@ import {
   createJobProfile,
   STATUS_META,
 } from "../shared/storage.ts";
-import { FREE_JOB_LIMIT, isPaid } from "../shared/entitlements.ts";
+import { isPaid } from "../shared/entitlements.ts";
 import {
   ensureSession,
   getSupabaseClient,
   isPermanentUser,
 } from "../shared/supabaseClient.ts";
-import { isSyncEnabled, setSyncEnabled } from "../shared/sync.ts";
-import { turnOnSync } from "../shared/syncEnable.ts";
-import { welcomeUrl } from "../shared/requireSetup.ts";
 import { isAccountKey } from "../shared/accountStore.ts";
+import { PREMIUM_REASONS, showPremiumPrompt } from "../shared/premiumPrompt.ts";
+import { initPlanBadge } from "../shared/planBadge.ts";
+import { crownIcon } from "../shared/crown.ts";
+import { toggleProfilePopover } from "../shared/profilePopover.ts";
+import { cardField, createFormFeedback, reveal, shake } from "../shared/formFeedback.ts";
 import type { Job, JobProfile, JobStatus, Profile } from "../shared/types.ts";
 
 const EMPTY_MESSAGE =
@@ -229,109 +231,6 @@ async function renderAccountArea(): Promise<void> {
 }
 
 // --- Popovers ---------------------------------------------------------------
-
-async function openProfilePopover(anchorBtn: HTMLElement): Promise<void> {
-  // Already open: clicking its own button does nothing. Clicking anywhere
-  // else closes it (handleOutsideClick).
-  if (activePopover) return;
-  const paid = await isPaid().catch(() => false);
-  if (activePopover) return; // a second click landed while we were checking
-
-  const popover = document.createElement("div");
-  popover.className = "dashboard__popover dashboard__profile-popover";
-
-  const name = document.createElement("p");
-  name.className = "dashboard__profile-popover-name";
-  name.textContent = profileData?.name || "Your account";
-  popover.appendChild(name);
-
-  const plan = document.createElement("span");
-  plan.className = `dashboard__plan-pill${paid ? " dashboard__plan-pill--premium" : ""}`;
-  plan.textContent = paid ? "Premium" : "Free plan";
-  popover.appendChild(plan);
-
-  // Cloud sync lives here now (it needs a logged-in account, which is the
-  // only case this popover opens for).
-  let syncOn = await isSyncEnabled();
-  const syncRow = document.createElement("div");
-  syncRow.className = "dashboard__profile-popover-sync";
-  syncRow.title = "Back up your applications to the cloud and see them on any device.";
-  const syncLabel = document.createElement("span");
-  syncLabel.id = "popover-sync-label";
-  syncLabel.textContent = "Cloud sync";
-  const syncSwitch = document.createElement("button");
-  syncSwitch.type = "button";
-  syncSwitch.setAttribute("role", "switch");
-  syncSwitch.setAttribute("aria-labelledby", "popover-sync-label");
-  syncSwitch.className = "dashboard__switch";
-  syncSwitch.innerHTML = '<span class="dashboard__switch-knob"></span>';
-  const paintSwitch = () => {
-    syncSwitch.setAttribute("aria-checked", String(syncOn));
-    syncSwitch.classList.toggle("dashboard__switch--on", syncOn);
-  };
-  paintSwitch();
-  syncSwitch.addEventListener("click", async () => {
-    const turningOn = !syncOn;
-    if (turningOn) {
-      // Asks which version wins if this device and the cloud differ, then
-      // uploads what was saved while sync was off (see syncEnable.ts).
-      if (!(await turnOnSync())) return paintSwitch(); // cancelled: put it back
-      syncOn = true;
-      await renderGreeting();
-    } else {
-      syncOn = false;
-      await setSyncEnabled(false);
-    }
-    paintSwitch();
-    renderJobs(true); // getAllJobs() reads from a different source depending on the flag
-  });
-  syncRow.append(syncLabel, syncSwitch);
-  popover.appendChild(syncRow);
-
-  // The trigger that opens this is only shown for a permanent account
-  // (see renderAccountArea) — an anonymous session has nothing to "sign
-  // out" of, so this button is always relevant here.
-  const signOutBtn = document.createElement("button");
-  signOutBtn.type = "button";
-  signOutBtn.className = "dashboard__profile-popover-signout";
-  signOutBtn.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="../shared/icons.svg#icon-log-out"></use></svg><span>Log out</span>';
-  signOutBtn.addEventListener("click", async () => {
-    await getSupabaseClient().auth.signOut();
-    closeActivePopover();
-    window.location.href = welcomeUrl(); // start over, as a new guest
-  });
-  popover.appendChild(signOutBtn);
-
-  document.body.appendChild(popover);
-
-  const anchorRect = anchorBtn.getBoundingClientRect();
-  // Right-aligns under the button, same pattern as the notes/status
-  // popovers — offsetWidth ignores the entrance animation's transform:
-  // scale(), unlike getBoundingClientRect().
-  const left = Math.max(
-    12,
-    Math.min(
-      anchorRect.right - popover.offsetWidth,
-      window.innerWidth - popover.offsetWidth - 12,
-    ),
-  );
-  popover.style.left = `${left}px`;
-
-  // Flip above the anchor when there isn't room below (trigger sits at the
-  // bottom of the sidebar).
-  const openUp =
-    anchorRect.bottom + popover.offsetHeight + 10 > window.innerHeight;
-  popover.style.top = openUp
-    ? `${anchorRect.top - popover.offsetHeight - 10}px`
-    : `${anchorRect.bottom + 10}px`;
-
-  activePopover = popover;
-  activePopoverAnchor = anchorBtn;
-
-  document.addEventListener("mousedown", handleOutsideClick, true);
-  document.addEventListener("keydown", handlePopoverKeydown, true);
-}
 
 function openStatusMenu(job: Job, pill: HTMLElement): void {
   // Already open: clicking its own button does nothing. Clicking anywhere
@@ -602,7 +501,7 @@ async function openProfileSwitcher(anchor: HTMLElement): Promise<void> {
     add.title = "Unlock Liber for unlimited job profiles";
     const tag = document.createElement("small");
     tag.className = "dashboard__profile-premium";
-    tag.textContent = "Premium";
+    tag.append(crownIcon(true), "Premium");
     add.appendChild(tag);
   }
   menu.appendChild(add);
@@ -629,7 +528,11 @@ async function openProfileSwitcher(anchor: HTMLElement): Promise<void> {
   menu.appendChild(form);
 
   add.addEventListener("click", () => {
-    if (!paid) return;
+    if (!paid) {
+      closeActivePopover();
+      showPremiumPrompt(PREMIUM_REASONS.jobProfiles);
+      return;
+    }
     add.hidden = true;
     form.hidden = false;
     input.focus();
@@ -646,8 +549,8 @@ async function openProfileSwitcher(anchor: HTMLElement): Promise<void> {
     try {
       const result = await createJobProfile(name);
       if (result.status === "limit") {
-        error.textContent = "Unlock Liber for unlimited job profiles";
-        input.disabled = submit.disabled = false;
+        closeActivePopover();
+        showPremiumPrompt(PREMIUM_REASONS.jobProfiles);
         return;
       }
       closeActivePopover();
@@ -1298,11 +1201,29 @@ function initAddJob(): void {
   const statusSelect = field<HTMLSelectElement>("status");
   STATUS_ORDER.forEach((status) => statusSelect.add(new Option(STATUS_META[status].label, status)));
 
+  // Everything but the notes is required.
+  const required = (name: string, message: string) =>
+    cardField(field<HTMLInputElement>(name), (value) => (value.trim() ? "" : message));
+  const feedback = createFormFeedback({
+    submit,
+    fields: [
+      required("company", "Enter the company"),
+      required("jobTitle", "Enter the job title"),
+      required("location", "Enter the location"),
+      cardField(field<HTMLInputElement>("dateAdded"), (value) => {
+        if (!value) return "Enter the date you applied";
+        return value > todayLocal() ? "The date can't be in the future" : "";
+      }),
+    ],
+    onInput: () => reveal(error, null),
+  });
+
   openBtn.addEventListener("click", () => {
     form.reset();
     field<HTMLInputElement>("dateAdded").value = todayLocal();
     field<HTMLInputElement>("dateAdded").max = todayLocal();
-    error.textContent = "";
+    reveal(error, null);
+    feedback.reset();
     submit.disabled = false;
     dialog.showModal();
     field<HTMLInputElement>("company").focus();
@@ -1315,46 +1236,29 @@ function initAddJob(): void {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    reveal(error, null);
+    if (!feedback.attempt()) return;
     const value = (name: string) => field<HTMLInputElement>(name).value.trim();
-    const company = value("company");
-    const jobTitle = value("jobTitle");
-    if (!company || !jobTitle) {
-      error.textContent = "Enter a company and a job title";
-      field<HTMLInputElement>(company ? "jobTitle" : "company").focus();
-      return;
-    }
-    const url = value("url");
-    if (url && !/^https?:\/\/\S+$/i.test(url)) {
-      error.textContent = "Enter the job link as a full web address (https://…)";
-      field<HTMLInputElement>("url").focus();
-      return;
-    }
 
-    error.textContent = "";
     submit.disabled = true;
     try {
       const result = await addJob({
-        company,
-        jobTitle,
+        company: value("company"),
+        jobTitle: value("jobTitle"),
         location: value("location"),
-        url,
-        dateAdded: value("dateAdded") || todayLocal(),
+        url: "",
+        dateAdded: value("dateAdded"),
         status: statusSelect.value as JobStatus,
         notes: field<HTMLTextAreaElement>("notes").value.trim(),
       });
       if (result.status === "limit") {
-        error.replaceChildren(
-          `You've used all ${FREE_JOB_LIMIT} free saves. `,
-          Object.assign(document.createElement("a"), {
-            href: "../settings/settings.html#plan",
-            textContent: "Unlock Liber",
-          }),
-          " to keep adding applications.",
-        );
+        // Opens over the add dialog, so what was typed is still there after.
+        showPremiumPrompt(PREMIUM_REASONS.jobLimit);
         return;
       }
       if (result.status === "duplicate") {
-        error.textContent = "You've already saved this application";
+        shake(submit);
+        reveal(error, "You've already saved this application");
         return;
       }
       dialog.close();
@@ -1366,7 +1270,8 @@ function initAddJob(): void {
         renderJobs();
       });
     } catch {
-      error.textContent = "Couldn't add the application. Try again.";
+      shake(submit);
+      reveal(error, "Couldn't add the application. Try again.");
     } finally {
       submit.disabled = false;
     }
@@ -1540,13 +1445,21 @@ export function initDashboard(options: InitDashboardOptions = {}): void {
     accountTrigger = document.getElementById("account-trigger");
     loginLink = document.getElementById("login-link");
 
-    accountTrigger?.addEventListener("click", () =>
-      openProfilePopover(accountTrigger!),
-    );
+    accountTrigger?.addEventListener("click", () => {
+      closeActivePopover(); // one popover at a time
+      void toggleProfilePopover(accountTrigger!, {
+        name: profileData?.name ?? "",
+        onSyncChange: async (on) => {
+          if (on) await renderGreeting();
+          renderJobs(true); // getAllJobs() reads from a different source depending on the flag
+        },
+      });
+    });
   }
   dashboardEl = document.querySelector(".dashboard");
 
   initSidebarToggle();
+  initPlanBadge(() => (window.location.href = "../settings/settings.html#plan"));
 
   refreshSignedInState();
 
