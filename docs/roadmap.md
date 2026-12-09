@@ -1,5 +1,22 @@
 # Roadmap
 
+## 1.1 (branch `1.1`, in progress)
+
+Follow-up to the v1.0.0 store release. Scope is deliberately narrow: no new
+features, only
+
+- **UI updates** — polish and fixes to the dashboard, Settings and capture
+  popup surfaced after the 1.0.0 submission.
+- **Code cleanup** — remove dead code and superseded paths (on-device LLM and
+  old capture-flow remnants), tidy module boundaries, and bring stale names
+  and comments in line with the current architecture.
+- **Optimization** — smaller bundle, fewer redundant storage reads/writes and
+  Supabase calls, faster dashboard load.
+
+Behaviour changes that come out of this work are recorded in `CHANGELOG.md`
+under "Unreleased" and, where they change a design decision, in
+`docs/architecture.md` or `docs/product-spec.md`.
+
 ## Open items and decisions (Nov 2026)
 
 Decisions are recorded where they belong (`docs/architecture.md`,
